@@ -105,7 +105,7 @@ export default function HVAC() {
             <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request Service</h3>
             <p className="text-muted-foreground mb-6">Fill out the form below and we'll get back to you within 15 minutes during normal business hours.</p>
             <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">First Name</label>
                   <Input placeholder="John" className="bg-background" />

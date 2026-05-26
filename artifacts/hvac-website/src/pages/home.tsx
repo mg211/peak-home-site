@@ -19,7 +19,7 @@ export default function Home() {
         </div>
 
         <div className="container relative z-20">
-          <div className="max-w-3xl">
+          <div className="max-w-3xl mx-auto text-center">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -30,7 +30,7 @@ export default function Home() {
                 <span className="text-primary">HVAC & Electrical</span><br />
                 Experts
               </h1>
-              <p className="mt-6 text-xl md:text-2xl text-muted-foreground font-medium max-w-2xl">
+              <p className="mt-6 text-xl md:text-2xl text-muted-foreground font-medium max-w-2xl mx-auto">
                 Licensed. Insured. Available 24/7 for Emergencies.
               </p>
             </motion.div>
@@ -39,15 +39,15 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="mt-10 flex flex-col sm:flex-row gap-4"
+              className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
             >
-              <Button asChild size="lg" className="h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all">
+              <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all">
                 <a href="tel:7705550199" data-testid="button-hero-call">
                   <Phone className="mr-2 h-5 w-5" />
                   Call (770) 555-0199
                 </a>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-14 px-8 text-lg font-bold border-primary/50 hover:bg-primary/10 transition-colors">
+              <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-primary/50 hover:bg-primary/10 transition-colors">
                 <Link href="/contact" data-testid="button-hero-estimate">
                   Request Free Estimate
                 </Link>
@@ -58,7 +58,7 @@ export default function Home() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.4 }}
-              className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium text-foreground/80"
+              className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm font-medium text-foreground/80"
             >
               <div className="flex items-center gap-1">
                 <Star className="h-4 w-4 text-[#fbbf24] fill-[#fbbf24]" />
@@ -82,25 +82,25 @@ export default function Home() {
       </section>
 
       {/* Trust Badges Row */}
-      <section className="bg-card border-y border-border/50 py-8 relative z-30 -mt-10 mx-4 md:mx-auto container rounded-lg shadow-xl">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center">
-          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 last:border-0 md:last:border-r-0">
+      <section className="bg-card border-y border-border/50 py-8 relative z-30 -mt-10 mx-4 md:mx-auto md:container rounded-lg shadow-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 text-center px-4 md:px-0">
+          <div className="flex flex-col items-center justify-center gap-2 px-2">
             <Clock className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold">24/7 Emergency<br/>Service</span>
           </div>
-          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 md:last:border-r-0">
+          <div className="flex flex-col items-center justify-center gap-2 px-2">
             <Award className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold">100% Satisfaction<br/>Guarantee</span>
           </div>
-          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 last:border-0 md:last:border-r-0">
+          <div className="flex flex-col items-center justify-center gap-2 px-2">
             <Shield className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold">Licensed &<br/>Insured</span>
           </div>
-          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 md:last:border-r-0">
+          <div className="flex flex-col items-center justify-center gap-2 px-2">
             <Star className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold">Free<br/>Estimates</span>
           </div>
-          <div className="flex flex-col items-center justify-center gap-2 px-4 col-span-2 md:col-span-1 border-border/50">
+          <div className="flex flex-col items-center justify-center gap-2 px-2 col-span-2 sm:col-span-1">
             <CreditCard className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold">Financing<br/>Available</span>
           </div>
@@ -360,12 +360,12 @@ export default function Home() {
               Same-day appointments available. Emergency service 24/7.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild size="lg" className="h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)]">
+              <Button asChild size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)]">
                 <a href="tel:7705550199" data-testid="button-final-cta-call">
                   Call (770) 555-0199
                 </a>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-16 px-10 text-xl font-bold border-primary text-foreground hover:bg-primary/10">
+              <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-16 px-10 text-xl font-bold border-primary text-foreground hover:bg-primary/10">
                 <Link href="/contact" data-testid="button-final-cta-estimate">
                   Request Estimate
                 </Link>

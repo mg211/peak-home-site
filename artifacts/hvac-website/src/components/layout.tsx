@@ -15,8 +15,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground font-sans dark selection:bg-primary/30">
       {/* Emergency Banner */}
-      <div className="bg-destructive text-destructive-foreground text-center py-2 px-4 text-sm font-semibold tracking-wide uppercase">
-        24/7 Emergency Service — Heating, Cooling & Electrical | Call Now: (770) 555-0199
+      <div className="bg-destructive text-destructive-foreground text-center py-2 px-4 text-sm font-semibold tracking-wide uppercase leading-tight">
+        24/7 Emergency Service — Heating, Cooling &amp; Electrical
+        <span className="hidden sm:inline"> | </span>
+        <br className="sm:hidden" />
+        Call Now: (770) 555-0199
       </div>
 
       {/* Header */}

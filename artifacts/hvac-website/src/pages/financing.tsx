@@ -19,16 +19,16 @@ export default function Financing() {
               Don't let cost stop your comfort. We partner with top lenders to provide simple, affordable payment plans.
             </p>
             {/* Financing Partner Badge */}
-            <div className="inline-flex items-center gap-4 bg-background border border-border rounded-2xl px-6 py-4 shadow-lg" data-testid="badge-financing-partner">
+            <div className="inline-flex flex-col sm:flex-row items-center gap-4 bg-background border border-border rounded-2xl px-6 py-4 shadow-lg w-full sm:w-auto max-w-sm sm:max-w-none mx-auto" data-testid="badge-financing-partner">
               <div className="bg-primary/10 rounded-xl p-3 border border-primary/20">
                 <CreditCard className="h-8 w-8 text-primary" />
               </div>
-              <div className="text-left">
+              <div className="text-center sm:text-left">
                 <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-0.5">Official Financing Partner</p>
                 <p className="font-barlow font-bold text-2xl text-foreground tracking-wide">GreenSky</p>
                 <p className="text-xs text-muted-foreground">Financing</p>
               </div>
-              <div className="ml-4 pl-4 border-l border-border text-left">
+              <div className="sm:ml-4 sm:pl-4 sm:border-l border-t sm:border-t-0 border-border pt-4 sm:pt-0 w-full sm:w-auto text-center sm:text-left">
                 <p className="text-xs text-muted-foreground mb-1">Rates from</p>
                 <p className="font-barlow font-black text-2xl text-primary">0% APR</p>
                 <p className="text-xs text-muted-foreground">for qualified buyers*</p>
