@@ -110,10 +110,10 @@ export default function Contact() {
                   </div>
                   <div>
                     <h3 className="font-bold text-lg">Hours of Operation</h3>
-                    <ul className="text-muted-foreground space-y-1 mt-2">
-                      <li className="flex justify-between w-48"><span>Mon - Fri:</span> <span>7:00 AM - 7:00 PM</span></li>
-                      <li className="flex justify-between w-48"><span>Saturday:</span> <span>8:00 AM - 5:00 PM</span></li>
-                      <li className="flex justify-between w-48 text-primary font-bold mt-2"><span>Emergency:</span> <span>24/7</span></li>
+                    <ul className="text-muted-foreground space-y-1 mt-2 w-full max-w-[13rem]">
+                      <li className="flex justify-between"><span>Mon - Fri:</span> <span>7:00 AM - 7:00 PM</span></li>
+                      <li className="flex justify-between"><span>Saturday:</span> <span>8:00 AM - 5:00 PM</span></li>
+                      <li className="flex justify-between text-primary font-bold mt-2"><span>Emergency:</span> <span>24/7</span></li>
                     </ul>
                   </div>
                 </div>

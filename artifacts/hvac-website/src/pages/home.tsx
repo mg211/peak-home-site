@@ -201,12 +201,12 @@ export default function Home() {
             We offer flexible financing options to fit any budget. Apply in minutes.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg" className="h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl">
+            <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl">
               <Link href="/financing" data-testid="button-home-finance-explore">
                 Explore Financing
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10">
+            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10">
               <Link href="/financing" data-testid="button-home-finance-apply">
                 Apply Now
               </Link>
@@ -317,7 +317,7 @@ export default function Home() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
             >
-              <h3 className="font-barlow text-2xl font-bold uppercase tracking-wide mb-6 text-foreground">Cities We Serve</h3>
+              <h3 className="font-barlow text-2xl font-bold uppercase tracking-wide mb-6 text-foreground text-center md:text-left">Cities We Serve</h3>
               <div className="flex flex-wrap gap-2" data-testid="service-area-cities">
                 {[
                   "Alpharetta", "Roswell", "Marietta", "Sandy Springs",

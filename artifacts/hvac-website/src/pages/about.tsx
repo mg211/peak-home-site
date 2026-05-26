@@ -45,7 +45,7 @@ export default function About() {
       </section>
 
       {/* Story */}
-      <section className="py-20 container max-w-4xl">
+      <section className="py-20 container max-w-4xl mx-auto">
         <div className="prose prose-invert lg:prose-xl mx-auto">
           <p className="text-muted-foreground leading-relaxed">
             When Rapid Response was founded over 15 years ago, we saw a gap in the Metro Atlanta service industry. Too many companies were either massive, impersonal corporate chains that treated customers like numbers, or unreliable "chuck-in-a-truck" operations that left jobs half-finished.

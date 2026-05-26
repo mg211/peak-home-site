@@ -126,7 +126,7 @@ export default function Financing() {
         <div className="text-center bg-card border border-border p-12 rounded-2xl shadow-xl">
           <h2 className="font-barlow text-4xl font-black uppercase tracking-tight mb-4">Ready to Apply?</h2>
           <p className="text-xl text-muted-foreground mb-8">Get pre-approved in seconds and get your project started.</p>
-          <Button size="lg" className="h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-finance-apply-large">
+          <Button size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-finance-apply-large">
             Apply for Financing Now
           </Button>
         </div>
