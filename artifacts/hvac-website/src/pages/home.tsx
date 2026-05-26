@@ -298,7 +298,7 @@ export default function Home() {
               className="relative rounded-2xl overflow-hidden border border-border shadow-xl aspect-[4/3]"
             >
               <img
-                src="/images/service-area-map.png"
+                src="/images/service-map.png"
                 alt="Metro Atlanta service area map"
                 className="w-full h-full object-cover"
               />

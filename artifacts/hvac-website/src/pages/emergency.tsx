@@ -113,6 +113,47 @@ export default function Emergency() {
         </div>
       </section>
 
+      {/* 24/7 Guarantee Section */}
+      <section className="py-20 container max-w-4xl" data-testid="section-247-guarantee">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="bg-gradient-to-br from-destructive/20 to-[#1A0B0B] border border-destructive/40 rounded-3xl p-10 md:p-16 text-center shadow-[0_0_60px_rgba(220,38,38,0.15)]"
+        >
+          <div className="inline-flex items-center justify-center p-4 bg-destructive/20 rounded-full mb-6 border border-destructive/40">
+            <Clock className="h-10 w-10 text-destructive" />
+          </div>
+          <h2 className="font-barlow text-4xl md:text-5xl font-black uppercase tracking-tight text-white mb-4">
+            Our 24/7 Service Guarantee
+          </h2>
+          <p className="text-xl text-white/70 font-medium mb-10 max-w-2xl mx-auto">
+            We don't stop taking calls when the sun goes down. HVAC and electrical emergencies don't follow business hours — and neither do we. Guaranteed technician dispatch any hour, any day, 365 days a year.
+          </p>
+          <div className="grid md:grid-cols-3 gap-6 mb-10 text-left">
+            {[
+              { icon: Clock, label: "Midnight to 6am", detail: "Full team on standby. Average dispatch: 45 min." },
+              { icon: Shield, label: "Weekends & Holidays", detail: "No extra fees for off-hours emergency service." },
+              { icon: CheckCircle2, label: "100% Response Rate", detail: "Every emergency call is answered and dispatched — no voicemail." },
+            ].map(({ icon: Icon, label, detail }, i) => (
+              <div key={i} className="flex items-start gap-4 bg-white/5 rounded-xl p-5 border border-white/10">
+                <Icon className="h-6 w-6 text-destructive shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-white text-sm uppercase tracking-wide mb-1">{label}</p>
+                  <p className="text-white/60 text-sm">{detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Button asChild size="lg" className="h-16 px-10 text-xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]" data-testid="button-guarantee-call">
+            <a href="tel:7705550199">
+              <Phone className="mr-3 h-6 w-6" />
+              Call Now — We're Ready
+            </a>
+          </Button>
+        </motion.div>
+      </section>
+
       {/* FAQ */}
       <section className="py-20 bg-black/50">
         <div className="container max-w-3xl">
