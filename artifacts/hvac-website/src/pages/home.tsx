@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Shield, Clock, Award, Star, CreditCard, Thermometer, Zap, CheckCircle2, ChevronRight, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { trackPhoneClick, trackFinancingClick } from "@/tracking/events";
 
 export default function Home() {
   return (
@@ -41,7 +42,7 @@ export default function Home() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
             >
-              <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all">
+              <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all" onClick={() => trackPhoneClick("hero_cta")}>
                 <a href="tel:7705550199" data-testid="button-hero-call">
                   <Phone className="mr-2 h-5 w-5" />
                   Call (770) 555-0199
@@ -201,12 +202,12 @@ export default function Home() {
             We offer flexible financing options to fit any budget. Apply in minutes.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl">
+            <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl" onClick={() => trackFinancingClick("home_banner_explore")}>
               <Link href="/financing" data-testid="button-home-finance-explore">
                 Explore Financing
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10">
+            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10" onClick={() => trackFinancingClick("home_banner_apply")}>
               <Link href="/financing" data-testid="button-home-finance-apply">
                 Apply Now
               </Link>
@@ -337,7 +338,7 @@ export default function Home() {
               <div className="mt-8 p-5 bg-card border border-primary/30 rounded-xl">
                 <p className="text-sm font-medium text-foreground/80">
                   <span className="text-primary font-bold">Don't see your city?</span> We likely still service your area. Call us at{" "}
-                  <a href="tel:7705550199" className="text-primary font-bold hover:underline" data-testid="link-service-area-call">(770) 555-0199</a>{" "}
+                  <a href="tel:7705550199" className="text-primary font-bold hover:underline" data-testid="link-service-area-call" onClick={() => trackPhoneClick("service_area")}>(770) 555-0199</a>{" "}
                   to confirm coverage.
                 </p>
               </div>
@@ -360,7 +361,7 @@ export default function Home() {
               Same-day appointments available. Emergency service 24/7.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)]">
+              <Button asChild size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)]" onClick={() => trackPhoneClick("final_cta")}>
                 <a href="tel:7705550199" data-testid="button-final-cta-call">
                   Call (770) 555-0199
                 </a>

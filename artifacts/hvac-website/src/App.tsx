@@ -1,7 +1,8 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useEffect } from "react";
 import NotFound from "@/pages/not-found";
 
 import { Layout } from "@/components/layout";
@@ -13,7 +14,41 @@ import About from "@/pages/about";
 import Contact from "@/pages/contact";
 import Emergency from "@/pages/emergency";
 
+// ─── Attribution & Tracking Initialization ───────────────────────────────────
+// Import the attribution capture function. This reads UTM params and click IDs
+// from the URL on first visit and stores them in sessionStorage for the session.
+import { captureAttribution } from "@/tracking/attribution";
+import { trackPageView } from "@/tracking/events";
+
 const queryClient = new QueryClient();
+
+/**
+ * TrackingInit — captures attribution on mount and fires a virtual page_view
+ * event on every SPA route change.
+ *
+ * WHY TRACK PAGE VIEWS IN REACT?
+ * React is a Single-Page Application (SPA). The browser never does a real
+ * page load when you navigate between routes — only the JavaScript changes.
+ * GA4's automatic page_view tracking misses SPA navigations, so we manually
+ * push a page_view to the dataLayer whenever the wouter location changes.
+ */
+function TrackingInit() {
+  const [location] = useLocation();
+
+  useEffect(() => {
+    // Capture UTM params / click IDs on first render (first page load).
+    // After first capture, subsequent calls return the stored session data.
+    captureAttribution();
+  }, []); // Run once on mount
+
+  useEffect(() => {
+    // Fire a virtual page_view event on every route change.
+    // GTM picks this up and re-fires the GA4 pageview tag.
+    trackPageView(location, document.title);
+  }, [location]); // Re-run whenever the route changes
+
+  return null; // This component renders nothing — it's a side-effect only
+}
 
 function Router() {
   return (
@@ -35,6 +70,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <TrackingInit />
           <Layout>
             <Router />
           </Layout>

@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Phone, Zap, Flame, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { trackPhoneClick, trackEmergencyClick } from "@/tracking/events";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -14,12 +15,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground font-sans dark selection:bg-primary/30">
-      {/* Emergency Banner */}
-      <div className="bg-destructive text-destructive-foreground text-center py-2 px-4 text-sm font-semibold tracking-wide uppercase leading-tight">
+      {/* Emergency Banner — trackEmergencyClick fires on banner click */}
+      <div
+        className="bg-destructive text-destructive-foreground text-center py-2 px-4 text-sm font-semibold tracking-wide uppercase leading-tight cursor-pointer"
+        onClick={() => trackEmergencyClick("emergency_banner")}
+      >
         24/7 Emergency Service — Heating, Cooling &amp; Electrical
         <span className="hidden sm:inline"> | </span>
         <br className="sm:hidden" />
-        Call Now: (770) 555-0199
+        <a href="tel:7705550199" className="underline underline-offset-2">Call Now: (770) 555-0199</a>
       </div>
 
       {/* Header */}
@@ -46,7 +50,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Button asChild className="hidden md:flex bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary),0.5)] transition-all" data-testid="button-call-header">
+            <Button asChild className="hidden md:flex bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary),0.5)] transition-all" data-testid="button-call-header" onClick={() => trackPhoneClick("header_button")}>
               <a href="tel:7705550199">
                 <Phone className="mr-2 h-4 w-4" />
                 (770) 555-0199
@@ -136,7 +140,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Sticky Mobile Call Button */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-50">
-        <Button asChild className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold h-14 text-lg shadow-lg" data-testid="button-mobile-call-sticky">
+        <Button asChild className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold h-14 text-lg shadow-lg" data-testid="button-mobile-call-sticky" onClick={() => trackPhoneClick("mobile_sticky")}>
           <a href="tel:7705550199">
             📞 Call Now — (770) 555-0199
           </a>

@@ -4,6 +4,7 @@ import { CreditCard, CheckCircle2, Clock, CalendarDays, DollarSign, ArrowRight }
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { trackFinancingClick } from "@/tracking/events";
 
 export default function Financing() {
   return (
@@ -59,7 +60,7 @@ export default function Financing() {
                   <CardDescription className="text-base text-foreground/70">{plan.desc}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button className="w-full mt-4" variant={plan.highlight ? "default" : "outline"} data-testid={`button-finance-plan-${i}`}>
+                  <Button className="w-full mt-4" variant={plan.highlight ? "default" : "outline"} data-testid={`button-finance-plan-${i}`} onClick={() => trackFinancingClick(`plan_card_${i}`)}>
                     Apply for this Plan
                   </Button>
                 </CardContent>
@@ -126,7 +127,7 @@ export default function Financing() {
         <div className="text-center bg-card border border-border p-12 rounded-2xl shadow-xl">
           <h2 className="font-barlow text-4xl font-black uppercase tracking-tight mb-4">Ready to Apply?</h2>
           <p className="text-xl text-muted-foreground mb-8">Get pre-approved in seconds and get your project started.</p>
-          <Button size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-finance-apply-large">
+          <Button size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-finance-apply-large" onClick={() => trackFinancingClick("financing_page_cta")}>
             Apply for Financing Now
           </Button>
         </div>

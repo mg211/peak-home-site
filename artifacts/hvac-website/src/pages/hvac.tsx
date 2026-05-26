@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { trackFormSubmit, trackLeadGenerate } from "@/tracking/events";
 
 export default function HVAC() {
   return (
@@ -104,7 +105,18 @@ export default function HVAC() {
           <div className="bg-card border border-border rounded-xl p-8 shadow-lg">
             <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request Service</h3>
             <p className="text-muted-foreground mb-6">Fill out the form below and we'll get back to you within 15 minutes during normal business hours.</p>
-            <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+            <form className="space-y-4" onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const data = {
+                firstName: (form.elements.namedItem("firstName") as HTMLInputElement)?.value ?? "",
+                phone: (form.elements.namedItem("phone") as HTMLInputElement)?.value ?? "",
+                form_location: "hvac_quick",
+                serviceType: "hvac",
+              };
+              trackFormSubmit("hvac_quick");
+              trackLeadGenerate(data);
+            }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">First Name</label>

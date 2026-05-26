@@ -10,6 +10,7 @@ import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { trackFormSubmit, trackLeadGenerate, trackPhoneClick } from "@/tracking/events";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -37,7 +38,16 @@ export default function Contact() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
+    trackFormSubmit("contact_full");
+    trackLeadGenerate({
+      name: values.name,
+      email: values.email,
+      phone: values.phone,
+      serviceType: values.serviceType,
+      serviceNeeded: values.serviceNeeded,
+      message: values.message ?? "",
+      form_location: "contact_full",
+    });
     toast({
       title: "Request Received",
       description: "We'll be in touch shortly to schedule your service.",

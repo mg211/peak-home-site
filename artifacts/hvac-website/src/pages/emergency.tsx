@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, Phone, Shield, Clock, Banknote, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { trackEmergencyClick, trackPhoneClick } from "@/tracking/events";
 
 export default function Emergency() {
   return (
@@ -22,7 +23,7 @@ export default function Emergency() {
               Dispatching now across Metro Atlanta. Average response time: 45 minutes.
             </p>
             
-            <Button asChild size="lg" className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all animate-bounce hover:animate-none">
+            <Button asChild size="lg" className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all animate-bounce hover:animate-none" onClick={() => { trackEmergencyClick("hero_call"); trackPhoneClick("emergency_hero"); }}>
               <a href="tel:7705550199" data-testid="button-emergency-call">
                 <Phone className="mr-4 h-8 w-8" />
                 CALL NOW: (770) 555-0199
@@ -145,7 +146,7 @@ export default function Emergency() {
               </div>
             ))}
           </div>
-          <Button asChild size="lg" className="h-16 px-10 text-xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]" data-testid="button-guarantee-call">
+          <Button asChild size="lg" className="h-16 px-10 text-xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]" data-testid="button-guarantee-call" onClick={() => { trackEmergencyClick("guarantee_cta"); trackPhoneClick("emergency_guarantee"); }}>
             <a href="tel:7705550199">
               <Phone className="mr-3 h-6 w-6" />
               Call Now — We're Ready
