@@ -15,9 +15,25 @@ export default function Financing() {
             <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
               Flexible Financing for Every Budget
             </h1>
-            <p className="text-xl text-muted-foreground font-medium">
+            <p className="text-xl text-muted-foreground font-medium mb-10">
               Don't let cost stop your comfort. We partner with top lenders to provide simple, affordable payment plans.
             </p>
+            {/* Financing Partner Badge */}
+            <div className="inline-flex items-center gap-4 bg-background border border-border rounded-2xl px-6 py-4 shadow-lg" data-testid="badge-financing-partner">
+              <div className="bg-primary/10 rounded-xl p-3 border border-primary/20">
+                <CreditCard className="h-8 w-8 text-primary" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-0.5">Official Financing Partner</p>
+                <p className="font-barlow font-bold text-2xl text-foreground tracking-wide">GreenSky</p>
+                <p className="text-xs text-muted-foreground">Financing</p>
+              </div>
+              <div className="ml-4 pl-4 border-l border-border text-left">
+                <p className="text-xs text-muted-foreground mb-1">Rates from</p>
+                <p className="font-barlow font-black text-2xl text-primary">0% APR</p>
+                <p className="text-xs text-muted-foreground">for qualified buyers*</p>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>

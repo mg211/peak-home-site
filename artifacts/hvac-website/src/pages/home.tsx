@@ -273,6 +273,79 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Service Area Map Section */}
+      <section className="py-24 bg-muted border-y border-border">
+        <div className="container">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <h2 className="font-barlow text-4xl md:text-5xl font-bold uppercase tracking-tight">Serving All of Metro Atlanta</h2>
+            <div className="h-1 w-20 bg-primary mx-auto mt-6 mb-6" />
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              From Alpharetta to Peachtree City, we cover the entire greater Atlanta area — same-day and emergency service available.
+            </p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Map placeholder */}
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              className="relative rounded-2xl overflow-hidden border border-border shadow-xl aspect-[4/3]"
+            >
+              <img
+                src="/images/service-area-map.png"
+                alt="Metro Atlanta service area map"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4">
+                <div className="bg-card/90 backdrop-blur border border-border rounded-xl p-4">
+                  <p className="font-barlow font-bold text-lg uppercase tracking-wide text-foreground">Metro Atlanta Coverage</p>
+                  <p className="text-sm text-muted-foreground mt-1">30+ cities across the greater Atlanta area</p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* City grid */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+            >
+              <h3 className="font-barlow text-2xl font-bold uppercase tracking-wide mb-6 text-foreground">Cities We Serve</h3>
+              <div className="flex flex-wrap gap-2" data-testid="service-area-cities">
+                {[
+                  "Alpharetta", "Roswell", "Marietta", "Sandy Springs",
+                  "Duluth", "Cumming", "Norcross", "Lawrenceville",
+                  "Suwanee", "Johns Creek", "Kennesaw", "Acworth",
+                  "Decatur", "Smyrna", "Chamblee", "Peachtree City",
+                  "Woodstock", "Canton", "Buford", "Gainesville"
+                ].map((city) => (
+                  <span
+                    key={city}
+                    className="px-3 py-1.5 bg-card border border-border rounded-full text-sm font-medium text-foreground/80 hover:border-primary hover:text-primary transition-colors"
+                  >
+                    {city}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-8 p-5 bg-card border border-primary/30 rounded-xl">
+                <p className="text-sm font-medium text-foreground/80">
+                  <span className="text-primary font-bold">Don't see your city?</span> We likely still service your area. Call us at{" "}
+                  <a href="tel:7705550199" className="text-primary font-bold hover:underline" data-testid="link-service-area-call">(770) 555-0199</a>{" "}
+                  to confirm coverage.
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="relative py-24 bg-card overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-background via-card to-primary/20 z-0" />
