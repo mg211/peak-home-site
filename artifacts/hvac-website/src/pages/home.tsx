@@ -1,0 +1,306 @@
+import { motion } from "framer-motion";
+import { Link } from "wouter";
+import { Shield, Clock, Award, Star, CreditCard, Thermometer, Zap, CheckCircle2, ChevronRight, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+export default function Home() {
+  return (
+    <div className="w-full">
+      {/* Hero Section */}
+      <section className="relative min-h-[90vh] flex items-center pt-20 pb-32 overflow-hidden bg-background">
+        <div className="absolute inset-0 z-0">
+          <div className="absolute inset-0 bg-background/80 mix-blend-multiply z-10" />
+          <img src="/images/hero-bg.png" alt="HVAC Technician" className="w-full h-full object-cover opacity-60" />
+          {/* Subtle grid overlay */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] z-10" />
+          {/* Radial gradient for focus */}
+          <div className="absolute inset-0 bg-radial-[circle_at_center,transparent_0%,hsl(var(--background))_100%] z-10" />
+        </div>
+
+        <div className="container relative z-20">
+          <div className="max-w-3xl">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              <h1 className="font-barlow text-5xl md:text-7xl font-black text-foreground uppercase tracking-tight leading-[0.9]">
+                Metro Atlanta's #1<br />
+                <span className="text-primary">HVAC & Electrical</span><br />
+                Experts
+              </h1>
+              <p className="mt-6 text-xl md:text-2xl text-muted-foreground font-medium max-w-2xl">
+                Licensed. Insured. Available 24/7 for Emergencies.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="mt-10 flex flex-col sm:flex-row gap-4"
+            >
+              <Button asChild size="lg" className="h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all">
+                <a href="tel:7705550199" data-testid="button-hero-call">
+                  <Phone className="mr-2 h-5 w-5" />
+                  Call (770) 555-0199
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-14 px-8 text-lg font-bold border-primary/50 hover:bg-primary/10 transition-colors">
+                <Link href="/contact" data-testid="button-hero-estimate">
+                  Request Free Estimate
+                </Link>
+              </Button>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium text-foreground/80"
+            >
+              <div className="flex items-center gap-1">
+                <Star className="h-4 w-4 text-[#fbbf24] fill-[#fbbf24]" />
+                <span>4.9/5 Google (1,200+ reviews)</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Award className="h-4 w-4 text-primary" />
+                <span>NATE Certified</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Shield className="h-4 w-4 text-primary" />
+                <span>Licensed & Insured</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                <span>BBB A+</span>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Trust Badges Row */}
+      <section className="bg-card border-y border-border/50 py-8 relative z-30 -mt-10 mx-4 md:mx-auto container rounded-lg shadow-xl">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 last:border-0 md:last:border-r-0">
+            <Clock className="h-8 w-8 text-primary" />
+            <span className="text-sm font-semibold">24/7 Emergency<br/>Service</span>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 md:last:border-r-0">
+            <Award className="h-8 w-8 text-primary" />
+            <span className="text-sm font-semibold">100% Satisfaction<br/>Guarantee</span>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 last:border-0 md:last:border-r-0">
+            <Shield className="h-8 w-8 text-primary" />
+            <span className="text-sm font-semibold">Licensed &<br/>Insured</span>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-2 px-4 border-r border-border/50 md:last:border-r-0">
+            <Star className="h-8 w-8 text-primary" />
+            <span className="text-sm font-semibold">Free<br/>Estimates</span>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-2 px-4 col-span-2 md:col-span-1 border-border/50">
+            <CreditCard className="h-8 w-8 text-primary" />
+            <span className="text-sm font-semibold">Financing<br/>Available</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Services Grid */}
+      <section className="py-24 container">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-16"
+        >
+          <h2 className="font-barlow text-4xl md:text-5xl font-bold uppercase tracking-tight">Our Services</h2>
+          <div className="h-1 w-20 bg-primary mx-auto mt-6" />
+        </motion.div>
+
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* HVAC Card */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+          >
+            <Card className="h-full bg-card hover:bg-card/80 transition-colors border-border overflow-hidden group">
+              <div className="h-2 w-full bg-primary" />
+              <CardHeader>
+                <div className="bg-primary/10 w-16 h-16 rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
+                  <Thermometer className="h-8 w-8 text-primary" />
+                </div>
+                <CardTitle className="font-barlow text-3xl uppercase tracking-wide text-foreground">HVAC Services</CardTitle>
+                <CardDescription className="text-base">Comprehensive heating and cooling solutions for ultimate comfort.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-6">
+                <ul className="space-y-3">
+                  {["AC Repair & Installation", "Heating Systems", "Air Quality & Purification", "Preventive Maintenance", "Ductwork & Insulation", "Smart Thermostat Installation"].map((item, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+                      <span className="text-muted-foreground">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild className="w-full mt-auto group/btn">
+                  <Link href="/hvac" data-testid="button-home-hvac-learn">
+                    Learn More <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Electrical Card */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+          >
+            <Card className="h-full bg-card hover:bg-card/80 transition-colors border-border overflow-hidden group">
+              <div className="h-2 w-full bg-accent" />
+              <CardHeader>
+                <div className="bg-accent/10 w-16 h-16 rounded-xl flex items-center justify-center mb-4 group-hover:bg-accent/20 transition-colors">
+                  <Zap className="h-8 w-8 text-accent" />
+                </div>
+                <CardTitle className="font-barlow text-3xl uppercase tracking-wide text-foreground">Electrical Services</CardTitle>
+                <CardDescription className="text-base">Safe, code-compliant electrical work for your peace of mind.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-6">
+                <ul className="space-y-3">
+                  {["Panel Upgrades", "Whole-Home Rewiring", "EV Charger Installation", "Generator Installation", "Outlet & Switch Repair", "Surge Protection"].map((item, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-accent shrink-0" />
+                      <span className="text-muted-foreground">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild className="w-full mt-auto bg-accent hover:bg-accent/90 text-accent-foreground group/btn">
+                  <Link href="/electrical" data-testid="button-home-electrical-learn">
+                    Learn More <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Financing Banner */}
+      <section className="bg-primary text-primary-foreground py-20 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.1)_50%,transparent_75%)] bg-[length:250px_250px] animate-[slide_10s_linear_infinite]" />
+        <div className="container relative z-10 text-center max-w-4xl mx-auto">
+          <div className="inline-flex items-center gap-2 bg-primary-foreground/10 px-4 py-2 rounded-full text-sm font-bold mb-8 border border-primary-foreground/20 backdrop-blur">
+            <Star className="h-4 w-4 text-accent" />
+            0% APR Available — Up to 18 Months*
+          </div>
+          <h2 className="font-barlow text-4xl md:text-6xl font-black uppercase tracking-tight mb-6">Don't Let Cost Stop Comfort</h2>
+          <p className="text-xl md:text-2xl font-medium mb-10 text-primary-foreground/90">
+            We offer flexible financing options to fit any budget. Apply in minutes.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button asChild size="lg" className="h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl">
+              <Link href="/financing" data-testid="button-home-finance-explore">
+                Explore Financing
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10">
+              <Link href="/financing" data-testid="button-home-finance-apply">
+                Apply Now
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="py-24 container bg-background">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-16"
+        >
+          <h2 className="font-barlow text-4xl md:text-5xl font-bold uppercase tracking-tight">What Metro Atlanta Homeowners Say</h2>
+          <div className="h-1 w-20 bg-primary mx-auto mt-6" />
+        </motion.div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            { name: "Marcus T.", location: "Alpharetta", text: "AC went out Friday night. Rapid Response had someone here by 10pm and we were cool by midnight. Incredible service.", initials: "MT" },
+            { name: "Jennifer L.", location: "Roswell", text: "They upgraded our entire panel, installed a whole-home generator, and were cleaner than any contractor we've ever had. Worth every penny.", initials: "JL" },
+            { name: "David K.", location: "Marietta", text: "Fair pricing, no surprises, showed up on time. First time I've used an HVAC company and not felt ripped off. They're our company for life.", initials: "DK" }
+          ].map((review, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+            >
+              <Card className="h-full bg-card border-border">
+                <CardContent className="p-6 flex flex-col h-full">
+                  <div className="flex gap-1 mb-4">
+                    {[...Array(5)].map((_, j) => <Star key={j} className="h-5 w-5 fill-primary text-primary" />)}
+                  </div>
+                  <p className="text-foreground/90 flex-1 italic">"{review.text}"</p>
+                  <div className="mt-6 flex items-center gap-4">
+                    <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
+                      {review.initials}
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-foreground">{review.name}</p>
+                      <p className="text-xs text-muted-foreground">{review.location}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+        
+        <div className="mt-12 text-center">
+          <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-card border border-border">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" className="h-5 w-5" />
+            <span className="font-bold text-foreground">4.9</span>
+            <div className="flex gap-0.5">
+              {[...Array(5)].map((_, j) => <Star key={j} className="h-4 w-4 fill-primary text-primary" />)}
+            </div>
+            <span className="text-muted-foreground text-sm font-medium">1,200+ Reviews</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className="relative py-24 bg-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-background via-card to-primary/20 z-0" />
+        <div className="container relative z-10 text-center max-w-3xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight mb-6">Ready to Get Started?<br/>We're Ready Too.</h2>
+            <p className="text-xl md:text-2xl text-muted-foreground font-medium mb-10">
+              Same-day appointments available. Emergency service 24/7.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button asChild size="lg" className="h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)]">
+                <a href="tel:7705550199" data-testid="button-final-cta-call">
+                  Call (770) 555-0199
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-16 px-10 text-xl font-bold border-primary text-foreground hover:bg-primary/10">
+                <Link href="/contact" data-testid="button-final-cta-estimate">
+                  Request Estimate
+                </Link>
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+    </div>
+  );
+}

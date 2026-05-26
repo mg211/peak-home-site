@@ -1,0 +1,56 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "jQHIAeXPk9XoqDcURT8eg"
+uri = "file://artifacts/hvac-website/public/images/hero-bg.png"
+type = "image"
+title = "HVAC tech hero background"
+
+[[generated]]
+id = "eaLWJI4kFG4Q9iVogZvOg"
+uri = "file://artifacts/hvac-website/public/images/hvac-before.png"
+type = "image"
+title = "Old dirty HVAC unit"
+
+[[generated]]
+id = "jO4zWvpocarnHOTKZY34N"
+uri = "file://artifacts/hvac-website/public/images/hvac-after.png"
+type = "image"
+title = "New clean HVAC unit"
+
+[[generated]]
+id = "NLTZBVHv9HfFMi_Ad-0eO"
+uri = "file://artifacts/hvac-website/public/images/electrical-before.png"
+type = "image"
+title = "Old messy electrical panel"
+
+[[generated]]
+id = "AxuePwEW7M6F2WKLHljDr"
+uri = "file://artifacts/hvac-website/public/images/electrical-after.png"
+type = "image"
+title = "New clean electrical panel"
+
+[[generated]]
+id = "151_ybp0MGJVSPFA5BatQ"
+uri = "file://artifacts/hvac-website/public/images/service-map.png"
+type = "image"
+title = "Metro Atlanta service map"
+
+[[generated]]
+id = "PKS5eyte0Y0ogAlJv4547"
+uri = "file://artifacts/hvac-website/public/images/team-mike.png"
+type = "image"
+title = "Mike R. HVAC Lead"
+
+[[generated]]
+id = "0p_w18hVC8ESzX3B_GGcZ"
+uri = "file://artifacts/hvac-website/public/images/team-darnell.png"
+type = "image"
+title = "Darnell W. Electrician"
+
+[[generated]]
+id = "1q2VTh0Qq0O6vcHVL05AT"
+uri = "file://artifacts/hvac-website/public/images/team-tamara.png"
+type = "image"
+title = "Tamara S. Customer Service"

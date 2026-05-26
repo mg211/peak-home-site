@@ -1,0 +1,137 @@
+import { motion } from "framer-motion";
+import { AlertTriangle, Phone, Shield, Clock, Banknote, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+
+export default function Emergency() {
+  return (
+    <div className="w-full bg-[#1A0B0B]">
+      {/* Max Urgency Hero */}
+      <section className="relative py-24 overflow-hidden border-b border-destructive/30">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(220,38,38,0.2),transparent_50%)] z-0" />
+        <div className="container relative z-10 text-center max-w-4xl mx-auto">
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}>
+            <div className="inline-flex items-center justify-center p-4 bg-destructive/20 rounded-full mb-6 border border-destructive/50 animate-pulse">
+              <AlertTriangle className="h-10 w-10 text-destructive" />
+            </div>
+            <h1 className="font-barlow text-5xl md:text-7xl font-black uppercase tracking-tight text-white mb-6">
+              HVAC or Electrical Emergency?<br />
+              <span className="text-destructive">We're On The Way.</span>
+            </h1>
+            <p className="text-xl md:text-2xl text-white/80 font-medium mb-12">
+              Dispatching now across Metro Atlanta. Average response time: 45 minutes.
+            </p>
+            
+            <Button asChild size="lg" className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all animate-bounce hover:animate-none">
+              <a href="tel:7705550199" data-testid="button-emergency-call">
+                <Phone className="mr-4 h-8 w-8" />
+                CALL NOW: (770) 555-0199
+              </a>
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Trust Reassurance Row */}
+      <section className="bg-destructive/10 border-b border-destructive/20 py-8">
+        <div className="container">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <Clock className="h-8 w-8 text-destructive" />
+              <span className="text-white font-bold text-sm uppercase tracking-wider">Fast Dispatch</span>
+            </div>
+            <div className="flex flex-col items-center justify-center gap-2">
+              <Banknote className="h-8 w-8 text-destructive" />
+              <span className="text-white font-bold text-sm uppercase tracking-wider">Flat Rate Pricing</span>
+            </div>
+            <div className="flex flex-col items-center justify-center gap-2">
+              <Shield className="h-8 w-8 text-destructive" />
+              <span className="text-white font-bold text-sm uppercase tracking-wider">Licensed & Insured</span>
+            </div>
+            <div className="flex flex-col items-center justify-center gap-2">
+              <CheckCircle2 className="h-8 w-8 text-destructive" />
+              <span className="text-white font-bold text-sm uppercase tracking-wider">Fully Stocked Trucks</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Safety Checklist */}
+      <section className="py-20 container max-w-4xl">
+        <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center text-white mb-12">What to do right now</h2>
+        
+        <div className="grid md:grid-cols-2 gap-8">
+          <div className="bg-[#2A1515] p-8 rounded-xl border border-destructive/30">
+            <div className="flex items-center gap-3 mb-6">
+              <ShieldAlert className="h-8 w-8 text-destructive" />
+              <h3 className="text-2xl font-bold text-white uppercase">Electrical Emergency</h3>
+            </div>
+            <ul className="space-y-4 text-white/80">
+              <li className="flex gap-3">
+                <span className="font-bold text-destructive">1.</span>
+                If there is sparking, smoke, or fire, evacuate and call 911.
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-destructive">2.</span>
+                If safe to do so, turn off the main breaker at your electrical panel.
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-destructive">3.</span>
+                Do not touch any exposed wires or stand in water near outlets.
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-destructive">4.</span>
+                Call our emergency dispatch immediately.
+              </li>
+            </ul>
+          </div>
+          
+          <div className="bg-[#2A1515] p-8 rounded-xl border border-destructive/30">
+            <div className="flex items-center gap-3 mb-6">
+              <AlertTriangle className="h-8 w-8 text-[#f97316]" />
+              <h3 className="text-2xl font-bold text-white uppercase">HVAC Emergency</h3>
+            </div>
+            <ul className="space-y-4 text-white/80">
+              <li className="flex gap-3">
+                <span className="font-bold text-[#f97316]">1.</span>
+                If you smell gas, leave the house immediately and call the gas company.
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-[#f97316]">2.</span>
+                Turn off your thermostat to prevent further damage to the unit.
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-[#f97316]">3.</span>
+                Check your breaker panel to see if a switch has tripped.
+              </li>
+              <li className="flex gap-3">
+                <span className="font-bold text-[#f97316]">4.</span>
+                Call our emergency dispatch immediately.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-20 bg-black/50">
+        <div className="container max-w-3xl">
+          <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center text-white mb-10">What counts as an emergency?</h2>
+          <Accordion type="single" collapsible className="w-full space-y-4">
+            {[
+              { q: "Is a broken AC in summer an emergency?", a: "Yes. In Georgia heat, a broken AC can quickly lead to dangerous indoor temperatures, especially for the elderly, children, or pets. We prioritize complete cooling failures." },
+              { q: "What electrical issues are emergencies?", a: "Sparking outlets, a burning smell near switches or the panel, completely lost power to half the house, or a buzzing panel are serious fire hazards and require immediate attention." },
+              { q: "Do you charge extra for emergency calls?", a: "We believe in transparent pricing. Our dispatch fee remains flat, and we present all repair costs upfront before beginning work, regardless of the hour." },
+              { q: "How fast can you get here?", a: "Our average emergency response time in Metro Atlanta is 45-60 minutes, depending on your exact location and traffic conditions." }
+            ].map((faq, i) => (
+              <AccordionItem key={i} value={`item-${i}`} className="bg-[#2A1515] border border-destructive/30 rounded-lg px-4">
+                <AccordionTrigger className="text-left font-bold text-white hover:text-destructive transition-colors">{faq.q}</AccordionTrigger>
+                <AccordionContent className="text-white/70 leading-relaxed">{faq.a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+      </section>
+    </div>
+  );
+}
