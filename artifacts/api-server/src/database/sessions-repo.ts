@@ -59,3 +59,52 @@ export async function getLandingPageSessionCounts(): Promise<
     .groupBy(sql`1`);
   return rows;
 }
+
+/**
+ * Session counts grouped by utm_source — used to compute conversion rate
+ * per traffic source on the admin dashboard.
+ */
+export async function getSessionsBySource(): Promise<
+  Array<{ source: string; sessions: number }>
+> {
+  return db
+    .select({
+      source: sql<string>`coalesce(${trackingSessionsTable.utm_source}, 'direct')`,
+      sessions: sql<number>`count(*)::int`,
+    })
+    .from(trackingSessionsTable)
+    .groupBy(sql`1`);
+}
+
+/**
+ * Session counts grouped by utm_campaign — used for the campaign attribution
+ * table on the admin dashboard.
+ */
+export async function getSessionsByCampaign(): Promise<
+  Array<{ campaign: string; sessions: number }>
+> {
+  return db
+    .select({
+      campaign: sql<string>`coalesce(${trackingSessionsTable.utm_campaign}, '(none)')`,
+      sessions: sql<number>`count(*)::int`,
+    })
+    .from(trackingSessionsTable)
+    .groupBy(sql`1`);
+}
+
+/**
+ * Sessions grouped by (utm_source, utm_medium) — used by the Source
+ * Breakdown table on the admin dashboard for canonical attribution buckets.
+ */
+export async function getSourceMediumSessionCounts(): Promise<
+  Array<{ source: string | null; medium: string | null; sessions: number }>
+> {
+  return db
+    .select({
+      source: trackingSessionsTable.utm_source,
+      medium: trackingSessionsTable.utm_medium,
+      sessions: sql<number>`count(*)::int`,
+    })
+    .from(trackingSessionsTable)
+    .groupBy(trackingSessionsTable.utm_source, trackingSessionsTable.utm_medium);
+}

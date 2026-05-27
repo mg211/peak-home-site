@@ -41,6 +41,7 @@ export const leadsTable = pgTable("leads", {
   fbclid: text("fbclid"),
   lead_type: text("lead_type"),
   landing_page: text("landing_page"),
+  device_type: text("device_type"),
   created_at: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

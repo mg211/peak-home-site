@@ -113,6 +113,24 @@ export async function getLeadsBySource(): Promise<
 }
 
 /**
+ * Leads grouped by (utm_source, utm_medium) — used by the Source Breakdown
+ * table on the admin dashboard, which buckets these pairs into canonical
+ * attribution rows (google/cpc, facebook, direct, organic, referral).
+ */
+export async function getSourceMediumLeadCounts(): Promise<
+  Array<{ source: string | null; medium: string | null; leads: number }>
+> {
+  return db
+    .select({
+      source: leadsTable.utm_source,
+      medium: leadsTable.utm_medium,
+      leads: sql<number>`count(*)::int`,
+    })
+    .from(leadsTable)
+    .groupBy(leadsTable.utm_source, leadsTable.utm_medium);
+}
+
+/**
  * Single top-campaign convenience for the overview cards.
  */
 export async function getTopCampaign(): Promise<string | null> {

@@ -30,6 +30,7 @@ import PageMeta from "@/components/PageMeta";
 interface Overview {
   total_leads: number;
   total_sessions: number;
+  conversion_rate: number | null;
   phone_click_leads: number;
   form_leads: number;
   top_campaign: string | null;
@@ -48,10 +49,12 @@ interface FeedLead {
   utm_campaign: string | null;
   landing_page: string | null;
   page_url: string | null;
+  device_type: string | null;
 }
 
 interface CampaignRow {
   campaign: string;
+  sessions: number;
   total: number;
   form_submits: number;
   phone_clicks: number;
@@ -78,7 +81,9 @@ interface SessionRow {
 
 interface SourceRow {
   source: string;
+  sessions: number;
   leads: number;
+  conversion_rate: number | null;
 }
 
 function fmtDate(iso: string): string {
@@ -299,10 +304,24 @@ export default function Admin() {
             </div>
           )}
 
-          {/* 1. Overview cards */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-            <Card label="Total Leads" value={overview?.total_leads ?? "…"} />
+          {/* 1. Funnel KPI cards */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Card label="Total Sessions" value={overview?.total_sessions ?? "…"} />
+            <Card label="Total Leads" value={overview?.total_leads ?? "…"} />
+            <Card
+              label="Conversion Rate"
+              value={
+                overview?.conversion_rate == null
+                  ? overview
+                    ? "—"
+                    : "…"
+                  : `${(overview.conversion_rate * 100).toFixed(1)}%`
+              }
+            />
+          </div>
+
+          {/* Secondary KPIs */}
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Card label="Phone Click Leads" value={overview?.phone_click_leads ?? "…"} />
             <Card label="Form Leads" value={overview?.form_leads ?? "…"} />
             <Card label="Top Campaign" value={overview?.top_campaign ?? "—"} />
@@ -321,13 +340,13 @@ export default function Admin() {
             <table className="w-full text-sm">
               <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2">When</th>
-                  <th className="px-4 py-2">Type</th>
-                  <th className="px-4 py-2">Source / Medium</th>
+                  <th className="px-4 py-2">Timestamp</th>
+                  <th className="px-4 py-2">Event Type</th>
+                  <th className="px-4 py-2">Source</th>
+                  <th className="px-4 py-2">Medium</th>
                   <th className="px-4 py-2">Campaign</th>
-                  <th className="px-4 py-2">Landing</th>
-                  <th className="px-4 py-2">Phone</th>
-                  <th className="px-4 py-2">Service</th>
+                  <th className="px-4 py-2">Landing Page</th>
+                  <th className="px-4 py-2">Device</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -341,7 +360,9 @@ export default function Admin() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-2">
                       {lead.utm_source ?? "direct"}
-                      {lead.utm_medium ? ` / ${lead.utm_medium}` : ""}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
+                      {lead.utm_medium ?? "—"}
                     </td>
                     <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
                       {lead.utm_campaign ?? "—"}
@@ -349,8 +370,9 @@ export default function Admin() {
                     <td className="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground">
                       {lead.landing_page ?? "—"}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2">{lead.phone ?? "—"}</td>
-                    <td className="whitespace-nowrap px-4 py-2">{lead.service ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
+                      {lead.device_type ?? "—"}
+                    </td>
                   </tr>
                 ))}
                 {feed && feed.length === 0 && (
@@ -371,20 +393,22 @@ export default function Admin() {
                 <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2">Campaign</th>
-                    <th className="px-4 py-2 text-right">Total</th>
-                    <th className="px-4 py-2 text-right">Form</th>
+                    <th className="px-4 py-2 text-right">Sessions</th>
+                    <th className="px-4 py-2 text-right">Leads</th>
                     <th className="px-4 py-2 text-right">Phone</th>
-                    <th className="px-4 py-2 text-right">Emergency</th>
+                    <th className="px-4 py-2 text-right">Form</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {(campaigns ?? []).map((row) => (
                     <tr key={row.campaign} className="hover:bg-muted/30">
                       <td className="px-4 py-2">{row.campaign}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">{row.sessions}</td>
                       <td className="px-4 py-2 text-right font-semibold">{row.total}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">
+                        {row.phone_clicks + row.emergency_clicks}
+                      </td>
                       <td className="px-4 py-2 text-right text-muted-foreground">{row.form_submits}</td>
-                      <td className="px-4 py-2 text-right text-muted-foreground">{row.phone_clicks}</td>
-                      <td className="px-4 py-2 text-right text-muted-foreground">{row.emergency_clicks}</td>
                     </tr>
                   ))}
                   {campaigns && campaigns.length === 0 && (
@@ -501,19 +525,27 @@ export default function Admin() {
                 <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2">Source</th>
+                    <th className="px-4 py-2 text-right">Sessions</th>
                     <th className="px-4 py-2 text-right">Leads</th>
+                    <th className="px-4 py-2 text-right">CVR</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {(sources ?? []).map((row) => (
                     <tr key={row.source} className="hover:bg-muted/30">
                       <td className="px-4 py-2">{row.source}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">{row.sessions}</td>
                       <td className="px-4 py-2 text-right font-semibold">{row.leads}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">
+                        {row.conversion_rate == null
+                          ? "—"
+                          : `${(row.conversion_rate * 100).toFixed(1)}%`}
+                      </td>
                     </tr>
                   ))}
                   {sources && sources.length === 0 && (
                     <tr>
-                      <td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">
+                      <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
                         No source data yet.
                       </td>
                     </tr>

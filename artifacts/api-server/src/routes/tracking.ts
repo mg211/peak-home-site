@@ -147,6 +147,7 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     fbclid: attribution?.fbclid ?? null,
     lead_type: "form_submit",
     landing_page: attribution?.landing_page ?? null,
+    device_type: deviceTypeFromUserAgent(req.get("user-agent")),
   };
 
   const parsed = insertLeadSchema.safeParse(candidate);
@@ -254,6 +255,7 @@ router.post("/track-phone", async (req: Request, res: Response) => {
     fbclid: attribution?.fbclid ?? null,
     lead_type: leadType,
     landing_page: attribution?.landing_page ?? null,
+    device_type: deviceTypeFromUserAgent(req.get("user-agent")),
   };
   const parsed = insertLeadSchema.safeParse(candidate);
   if (parsed.success) {
