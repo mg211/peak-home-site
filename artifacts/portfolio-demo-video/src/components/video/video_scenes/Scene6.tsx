@@ -5,6 +5,9 @@ import { TechCallout } from '../TechCallout';
 
 const STAGE_W = 980;
 const STAGE_H = 620;
+// Scale the 980x620 diagram down so it leaves an even gutter inside
+// the 1080x1080 viewport and reserves room for the headline + badge.
+const STAGE_SCALE = 0.86;
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -91,13 +94,22 @@ export function Scene6() {
 
   return (
     <motion.div
-      className="absolute inset-0 flex flex-col items-center justify-center bg-white p-12"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-8 bg-white px-16 py-20"
       {...sceneTransitions.fadeBlur}
     >
       <div
-        className="relative"
-        style={{ width: STAGE_W, height: STAGE_H }}
+        className="relative shrink-0"
+        style={{ width: STAGE_W * STAGE_SCALE, height: STAGE_H * STAGE_SCALE }}
       >
+        <div
+          className="absolute top-0 left-0"
+          style={{
+            width: STAGE_W,
+            height: STAGE_H,
+            transform: `scale(${STAGE_SCALE})`,
+            transformOrigin: 'top left',
+          }}
+        >
         {/* SVG layer for all curves */}
         <svg
           className="absolute inset-0 pointer-events-none"
@@ -284,12 +296,13 @@ export function Scene6() {
           </div>
           <div className="text-[11px] text-gray-500">id</div>
         </motion.div>
+        </div>
       </div>
 
-      <div className="w-full text-center relative z-20 mt-6">
+      <div className="w-full max-w-[940px] text-center relative z-20">
         {phase >= 4 && (
           <motion.h2
-            className="font-display font-black text-3xl uppercase tracking-tight text-text-primary"
+            className="font-display font-black text-[28px] leading-tight uppercase tracking-tight text-text-primary"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55 }}
@@ -323,6 +336,7 @@ export function Scene6() {
         )}
       </div>
       <TechCallout
+        position="top-right"
         tech="Drizzle ORM + Postgres joins"
         why="Typed joins keep form, call, and attribution honest at the row level."
       />

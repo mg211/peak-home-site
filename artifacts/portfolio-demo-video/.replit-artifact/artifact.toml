@@ -1,6 +1,6 @@
 kind = "video"
 previewPath = "/portfolio-demo-video/"
-title = "Portfolio Demo — Lead & Call Verification"
+title = "HVAC Lead & Call Attribution — MVP Demo"
 version = "1.0.0"
 id = "artifacts/portfolio-demo-video"
 router = "path"
