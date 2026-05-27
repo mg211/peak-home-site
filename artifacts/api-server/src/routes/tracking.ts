@@ -49,6 +49,9 @@ import {
   forwardLeadToGA4,
   forwardPhoneClickToGA4,
 } from "../tracking/ga4-measurement-protocol";
+import { insertLead } from "../database/leads-repo";
+import { sendLeadToNotion } from "../services/notion";
+import { insertLeadSchema } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -81,36 +84,89 @@ const router: IRouter = Router();
  *   timestamp: "2024-01-15T14:30:00.000Z"
  * }
  */
-router.post("/track-lead", (req: Request, res: Response) => {
+router.post("/track-lead", async (req: Request, res: Response) => {
   const payload = req.body as Record<string, unknown>;
+  const formData = (payload.form_data as Record<string, string> | undefined) ?? {};
+  const attribution = (payload.attribution as Record<string, string> | null) ?? null;
 
   logger.info(
     {
       event: "generate_lead",
       page: payload.page,
-      attribution: payload.attribution,
-      service_type: (payload.form_data as Record<string, string>)?.serviceType,
+      attribution,
+      service_type: formData.serviceType,
     },
     "Lead received"
   );
 
-  // Store the event in memory
+  // Always keep the legacy in-memory event log (used by GA4 debug endpoint)
   const stored: StoredEvent = saveEvent("generate_lead", payload);
 
   // Forward to GA4 Measurement Protocol (async, non-blocking)
-  const attribution = payload.attribution as Record<string, string> | null;
   void forwardLeadToGA4({
     sessionId: attribution?.session_id ?? "unknown",
     value: payload.value as number,
     currency: payload.currency as string,
-    serviceType: (payload.form_data as Record<string, string>)?.serviceType,
+    serviceType: formData.serviceType,
   });
 
-  res.json({
-    success: true,
-    event_id: stored.id,
-    message: "Lead tracked successfully",
-  });
+  // ── Normalize the incoming form payload into a `leads` row ───────────────
+  // Forms across the site use slightly different field names; collapse them
+  // here so the table stays consistent.
+  const name =
+    [formData.firstName, formData.lastName].filter(Boolean).join(" ").trim() ||
+    formData.name ||
+    null;
+
+  const candidate = {
+    name: name || null,
+    phone: formData.phone || null,
+    email: formData.email || null,
+    service: formData.serviceType || formData.service || null,
+    message: formData.message || null,
+    page_url: (payload.page as string) || null,
+    utm_source: attribution?.utm_source ?? null,
+    utm_medium: attribution?.utm_medium ?? null,
+    utm_campaign: attribution?.utm_campaign ?? null,
+    gclid: attribution?.gclid ?? null,
+    fbclid: attribution?.fbclid ?? null,
+  };
+
+  const parsed = insertLeadSchema.safeParse(candidate);
+  if (!parsed.success) {
+    logger.warn(
+      { issues: parsed.error.issues, candidate },
+      "Lead payload failed validation — skipping DB insert"
+    );
+    res.status(400).json({
+      success: false,
+      event_id: stored.id,
+      error: "Invalid lead payload",
+    });
+    return;
+  }
+
+  try {
+    const lead = await insertLead(parsed.data);
+    logger.info({ lead_id: lead.id }, "Lead persisted to database");
+
+    // Fire-and-forget Notion forwarding so the HTTP response isn't blocked.
+    void sendLeadToNotion(lead);
+
+    res.json({
+      success: true,
+      event_id: stored.id,
+      lead_id: lead.id,
+      message: "Lead tracked and stored",
+    });
+  } catch (err) {
+    logger.error({ err }, "Failed to persist lead to database");
+    res.status(500).json({
+      success: false,
+      event_id: stored.id,
+      error: "Failed to store lead",
+    });
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ import About from "@/pages/about";
 import Contact from "@/pages/contact";
 import Emergency from "@/pages/emergency";
 import ThankYou from "@/pages/thank-you";
+import AdminLeads from "@/pages/admin-leads";
 
 // ─── Attribution & Tracking Initialization ───────────────────────────────────
 // Import the attribution capture function. This reads UTM params and click IDs
@@ -63,6 +64,8 @@ function Router() {
       <Route path="/emergency" component={Emergency} />
       {/* /thank-you — GA4 destination conversion page. Loads after lead form submission. */}
       <Route path="/thank-you" component={ThankYou} />
+      {/* /admin/leads — internal lead dashboard (noindex, currently unauthenticated). */}
+      <Route path="/admin/leads" component={AdminLeads} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,0 +1,225 @@
+import { useEffect, useState } from "react";
+import PageMeta from "@/components/PageMeta";
+
+/**
+ * Admin Leads Dashboard
+ * ======================
+ *
+ * Read-only table view of every lead submitted through any form on the site.
+ * Loads data from GET /api/admin/leads, newest first.
+ *
+ * ⚠️  No authentication yet — gated only by URL obscurity. The page is
+ * marked noindex so search engines won't surface it. Adding real auth
+ * (Replit Auth or shared admin token) is a planned follow-up.
+ */
+
+interface Lead {
+  id: number;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  service: string | null;
+  message: string | null;
+  page_url: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  gclid: string | null;
+  fbclid: string | null;
+  created_at: string;
+}
+
+function formatDate(iso: string): string {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function Cell({ value }: { value: string | null }) {
+  if (!value) return <span className="text-muted-foreground/40">—</span>;
+  return <span>{value}</span>;
+}
+
+export default function AdminLeads() {
+  const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/admin/leads");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { leads: Lead[]; count: number };
+        if (!cancelled) {
+          setLeads(data.leads);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load leads");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <>
+      <PageMeta
+        title="Admin · Leads · Rapid Response HVAC"
+        description="Internal lead dashboard"
+        noindex
+      />
+      <section className="py-12 bg-background min-h-screen">
+        <div className="container mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+            <div>
+              <h1 className="font-barlow text-4xl md:text-5xl font-black uppercase tracking-tight">
+                Leads Dashboard
+              </h1>
+              <p className="text-muted-foreground mt-2">
+                Every form submission with full marketing attribution. Newest first.
+              </p>
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {leads ? (
+                <span className="px-3 py-1 rounded-full bg-muted border border-border">
+                  {leads.length} total leads
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {loading && (
+            <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
+              Loading leads…
+            </div>
+          )}
+
+          {error && (
+            <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-6 text-destructive">
+              Failed to load leads: {error}
+            </div>
+          )}
+
+          {leads && leads.length === 0 && !loading && !error && (
+            <div className="rounded-xl border border-border bg-card p-12 text-center">
+              <p className="text-lg font-semibold">No leads yet</p>
+              <p className="text-muted-foreground mt-2 text-sm">
+                Submit a form on the site to see it appear here.
+              </p>
+            </div>
+          )}
+
+          {leads && leads.length > 0 && (
+            <div className="rounded-xl border border-border bg-card overflow-hidden shadow-lg">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">When</th>
+                      <th className="px-4 py-3 font-semibold">Name</th>
+                      <th className="px-4 py-3 font-semibold">Phone</th>
+                      <th className="px-4 py-3 font-semibold">Email</th>
+                      <th className="px-4 py-3 font-semibold">Service</th>
+                      <th className="px-4 py-3 font-semibold">Page</th>
+                      <th className="px-4 py-3 font-semibold">Source</th>
+                      <th className="px-4 py-3 font-semibold">Medium</th>
+                      <th className="px-4 py-3 font-semibold">Campaign</th>
+                      <th className="px-4 py-3 font-semibold">gclid</th>
+                      <th className="px-4 py-3 font-semibold">fbclid</th>
+                      <th className="px-4 py-3 font-semibold">Message</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {leads.map((lead) => (
+                      <tr key={lead.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                          {formatDate(lead.created_at)}
+                        </td>
+                        <td className="px-4 py-3 font-medium whitespace-nowrap">
+                          <Cell value={lead.name} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {lead.phone ? (
+                            <a
+                              href={`tel:${lead.phone}`}
+                              className="text-primary hover:underline"
+                            >
+                              {lead.phone}
+                            </a>
+                          ) : (
+                            <Cell value={null} />
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <Cell value={lead.email} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {lead.service ? (
+                            <span className="inline-block px-2 py-0.5 text-xs rounded bg-primary/10 text-primary border border-primary/20">
+                              {lead.service}
+                            </span>
+                          ) : (
+                            <Cell value={null} />
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground text-xs">
+                          <Cell value={lead.page_url} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <Cell value={lead.utm_source} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <Cell value={lead.utm_medium} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <Cell value={lead.utm_campaign} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-xs font-mono">
+                          <Cell value={lead.gclid} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-xs font-mono">
+                          <Cell value={lead.fbclid} />
+                        </td>
+                        <td className="px-4 py-3 max-w-xs">
+                          {lead.message ? (
+                            <span
+                              className="text-muted-foreground text-xs line-clamp-2"
+                              title={lead.message}
+                            >
+                              {lead.message}
+                            </span>
+                          ) : (
+                            <Cell value={null} />
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

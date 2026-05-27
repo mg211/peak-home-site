@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import trackingRouter from "./tracking";
+import leadsRouter from "./leads";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,11 @@ router.use(healthRouter);
  * GET  /api/attribution-data (debug)
  */
 router.use(trackingRouter);
+
+/**
+ * Admin lead-management routes (read-only).
+ * GET /api/admin/leads
+ */
+router.use(leadsRouter);
 
 export default router;
