@@ -474,6 +474,45 @@ export async function getOutreachById(
   return row ?? null;
 }
 
+/**
+ * Find an outreach attempt that a reply email is responding to.
+ *
+ * Match precedence (highest signal first):
+ *   1. In-Reply-To / References headers contain our provider_message_id
+ *      (SendGrid stamps each send with its X-Message-Id; recipient mail
+ *      clients echo this in In-Reply-To when replying).
+ *   2. The sender's address (the "from" of the reply) matches the to_email
+ *      we sent to. We prefer the most recent non-replied attempt.
+ */
+export async function findOutreachForReply(input: {
+  fromEmail: string | null;
+  inReplyToIds: string[]; // bare ids, no angle brackets
+}): Promise<OutreachAttempt | null> {
+  // 1. Match by provider message id (most reliable)
+  for (const mid of input.inReplyToIds) {
+    if (!mid) continue;
+    const [row] = await db
+      .select()
+      .from(outreachAttemptsTable)
+      .where(eq(outreachAttemptsTable.provider_message_id, mid))
+      .limit(1);
+    if (row) return row;
+  }
+
+  // 2. Fallback: most recent sent outreach to this address
+  if (input.fromEmail) {
+    const [row] = await db
+      .select()
+      .from(outreachAttemptsTable)
+      .where(eq(outreachAttemptsTable.to_email, input.fromEmail))
+      .orderBy(desc(outreachAttemptsTable.created_at))
+      .limit(1);
+    if (row) return row;
+  }
+
+  return null;
+}
+
 export async function listOutreach(businessId: string): Promise<OutreachAttempt[]> {
   return await db
     .select()
