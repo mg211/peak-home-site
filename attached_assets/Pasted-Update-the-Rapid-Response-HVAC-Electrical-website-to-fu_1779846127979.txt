@@ -1,0 +1,260 @@
+Update the Rapid Response HVAC & Electrical website to fully support Google Tag Manager, GA4 conversion tracking, attribution tracking, and future server-side event collection.
+
+IMPORTANT:
+Use this exact GTM Container ID everywhere required:
+
+GTM-W7FQJSCX
+
+PHONE NUMBER:
+Use this exact click-to-call number everywhere:
+
+(404) 580-3535
+
+All phone links must use:
+
+tel:+14045803535
+
+TECH STACK:
+
+* Next.js
+* Tailwind CSS
+* React
+* Mobile responsive
+* SEO friendly
+
+GOAL:
+The website should function like a real home-service lead generation website optimized for:
+
+* Google Ads
+* GTM
+* GA4
+* CallRail
+* attribution tracking
+* future server-side tracking
+
+==================================================
+GTM INSTALLATION REQUIREMENTS
+=============================
+
+Install the GTM HEAD SCRIPT properly inside the global layout/head section.
+
+Use this exact GTM ID:
+GTM-W7FQJSCX
+
+Install the GTM NOSCRIPT iframe immediately after the opening body tag.
+
+Ensure GTM loads globally across all pages.
+
+Add comments clearly explaining:
+
+* GTM head installation
+* GTM body installation
+* tracking architecture
+
+==================================================
+SITE PAGES
+==========
+
+Ensure these pages exist:
+
+* Home
+* HVAC Services
+* Electrical Services
+* Emergency Service
+* Financing
+* Contact
+* Thank You Page
+
+==================================================
+PHONE TRACKING REQUIREMENTS
+===========================
+
+Add click-to-call buttons throughout the site:
+
+* hero section
+* sticky mobile CTA
+* emergency banner
+* footer
+* contact section
+
+All phone links must use: <a href="tel:+14045803535">
+
+Add tracking-friendly attributes:
+
+Examples:
+
+* class="phone-cta"
+* id="hero-call-btn"
+* data-event="phone_click"
+
+==================================================
+FORM TRACKING REQUIREMENTS
+==========================
+
+Create a lead form with:
+
+* Name
+* Phone
+* Email
+* Service Needed
+* Message
+
+Use:
+
+* id="lead-form"
+* class="service-request-form"
+
+After successful submission:
+redirect users to:
+
+/thank-you
+
+==================================================
+THANK YOU PAGE REQUIREMENTS
+===========================
+
+Create:
+
+* /thank-you
+
+Include:
+
+* confirmation message
+* emergency CTA
+* click-to-call button
+* next steps section
+
+This page will be used for GA4 conversion tracking.
+
+==================================================
+ATTRIBUTION TRACKING REQUIREMENTS
+=================================
+
+Capture and preserve:
+
+* utm_source
+* utm_medium
+* utm_campaign
+* gclid
+* fbclid
+
+Store them using:
+
+* localStorage
+* hidden form fields
+
+Populate hidden fields automatically.
+
+==================================================
+SERVER-SIDE TRACKING SUPPORT
+============================
+
+Create backend API routes:
+
+POST /track-lead
+POST /track-phone
+POST /track-event
+
+Use:
+
+* Node.js
+* Express
+
+Backend should:
+
+* receive JSON payloads
+* log events
+* store attribution data
+* prepare for GA4 Measurement Protocol forwarding
+
+==================================================
+TRACKING PAYLOAD STRUCTURE
+==========================
+
+Example payload:
+
+{
+"event": "phone_click",
+"phone": "tel:+14045803535",
+"page": "/",
+"utm_source": "google",
+"utm_medium": "cpc",
+"utm_campaign": "emergency_hvac",
+"gclid": "sample-gclid",
+"timestamp": "ISO timestamp"
+}
+
+==================================================
+FRONTEND EVENT FORWARDING
+=========================
+
+Create frontend fetch requests that send events to backend routes.
+
+Examples:
+
+* phone clicks
+* form submissions
+* emergency CTA clicks
+
+Use fetch() requests.
+
+==================================================
+GA4 + GTM COMPATIBILITY
+=======================
+
+Ensure the website structure supports:
+
+* GTM triggers
+* GA4 events
+* click triggers
+* form submission tracking
+* thank-you page conversion tracking
+
+Add comments indicating:
+
+* where GTM triggers will fire
+* where GA4 events connect
+* where attribution data is captured
+
+==================================================
+MOBILE UX
+=========
+
+Add:
+
+* sticky mobile call button
+* floating emergency CTA
+* responsive forms
+* fast mobile layout
+
+==================================================
+SEO + LOCALIZATION
+==================
+
+Use local Metro Atlanta SEO language.
+
+Examples:
+
+* Emergency HVAC Repair Atlanta
+* 24/7 Electrician Metro Atlanta
+* Same Day HVAC Service
+* Emergency Electrical Repair
+
+==================================================
+FINAL OUTPUT GOAL
+=================
+
+The final project should feel like:
+
+* a real contractor website
+* an agency portfolio project
+* a GTM + GA4 training environment
+* a server-side tracking sandbox
+* a realistic attribution demo system
+
+Code should be:
+
+* production style
+* cleanly organized
+* heavily commented for learning
+* optimized for future Google Ads campaigns
