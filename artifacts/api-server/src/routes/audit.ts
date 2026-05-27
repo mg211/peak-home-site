@@ -45,41 +45,20 @@ import {
   renderTemplate,
   type TemplateKey,
 } from "../audit/templates";
-import { VERTICALS, type Vertical } from "../audit/types";
+import {
+  VERTICALS,
+  MSAS,
+  MSA_SEED_CITIES,
+  inferMsa,
+  type Vertical,
+  type Msa,
+} from "../audit/types";
 import { db, rawSignalsTable, outreachAttemptsTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
 router.use("/audit", requireAdmin);
-
-const ATLANTA_CITIES = new Set(
-  [
-    "atlanta",
-    "marietta",
-    "alpharetta",
-    "roswell",
-    "duluth",
-    "sandy springs",
-    "cumming",
-    "norcross",
-    "lawrenceville",
-    "smyrna",
-    "decatur",
-    "kennesaw",
-    "johns creek",
-    "dunwoody",
-    "tucker",
-    "brookhaven",
-  ].map((c) => c.toLowerCase()),
-);
-
-function inferMsa(city: string): string | null {
-  const c = city.toLowerCase();
-  if (ATLANTA_CITIES.has(c)) return "metro_atlanta";
-  if (c === "augusta") return "augusta";
-  return null;
-}
 
 // ─── POST /audit/discover ───────────────────────────────────────────────
 
@@ -147,12 +126,108 @@ router.post("/audit/discover", async (req: Request, res: Response) => {
   }
 });
 
+// ─── POST /audit/discover/seed-all ──────────────────────────────────────
+//
+// Convenience endpoint that fans discovery out across every vertical in
+// every priority MSA. Each (msa, vertical) pair is run sequentially so we
+// don't blow past Google Places rate limits, but the HTTP response returns
+// as soon as scheduling is done — discovery itself happens inline (each
+// pair calls Places once and enqueues per-business audit jobs).
+router.post(
+  "/audit/discover/seed-all",
+  async (req: Request, res: Response) => {
+    const { limit, msas } = req.body as {
+      limit?: number;
+      msas?: string[];
+    };
+    const perVerticalLimit = Math.min(
+      typeof limit === "number" && limit > 0 ? limit : 10,
+      20,
+    );
+    const targetMsas: Msa[] = Array.isArray(msas) && msas.length > 0
+      ? (msas.filter((m): m is Msa => (MSAS as readonly string[]).includes(m)))
+      : ([...MSAS] as Msa[]);
+
+    if (targetMsas.length === 0) {
+      res.status(400).json({ error: "no valid msas supplied" });
+      return;
+    }
+
+    const results: Array<{
+      msa: Msa;
+      vertical: Vertical;
+      discovered: number;
+      error?: string;
+    }> = [];
+    let totalDiscovered = 0;
+
+    for (const msa of targetMsas) {
+      const city = MSA_SEED_CITIES[msa];
+      for (const vertical of VERTICALS) {
+        try {
+          const places = await searchNearby(
+            city,
+            vertical,
+            "GA",
+            perVerticalLimit,
+          );
+          let count = 0;
+          for (const p of places) {
+            const business = await upsertBusinessFromPlace({
+              name: p.name,
+              vertical,
+              city,
+              msa,
+              website_url: p.website ?? null,
+              phone:
+                p.formatted_phone_number ?? p.international_phone_number ?? null,
+              gbp_place_id: p.place_id,
+              rating: p.rating ?? null,
+              review_count: p.user_ratings_total ?? null,
+              lat: p.geometry?.location?.lat ?? null,
+              lng: p.geometry?.location?.lng ?? null,
+            });
+            await db.insert(rawSignalsTable).values({
+              business_id: business.id,
+              source: "google_places",
+              payload: p as unknown as Record<string, unknown>,
+              expires_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+            });
+            await enqueueFullAudit(business.id);
+            count++;
+          }
+          totalDiscovered += count;
+          results.push({ msa, vertical, discovered: count });
+        } catch (err) {
+          logger.error(
+            { err, msa, vertical },
+            "[audit] seed-all leg failed",
+          );
+          results.push({
+            msa,
+            vertical,
+            discovered: 0,
+            error: (err as Error).message,
+          });
+        }
+      }
+    }
+
+    res.json({
+      discovered: totalDiscovered,
+      legs: results,
+      configured: Boolean(process.env["GOOGLE_PLACES_API_KEY"]),
+    });
+  },
+);
+
 // ─── GET /audit/businesses ──────────────────────────────────────────────
 
 router.get("/audit/businesses", async (req: Request, res: Response) => {
   const {
     vertical,
     city,
+    msa,
     min_score,
     min_rating,
     status,
@@ -166,6 +241,10 @@ router.get("/audit/businesses", async (req: Request, res: Response) => {
           ? (vertical as Vertical)
           : undefined,
       city: typeof city === "string" ? city : undefined,
+      msa:
+        typeof msa === "string" && (MSAS as readonly string[]).includes(msa)
+          ? msa
+          : undefined,
       minScore:
         typeof min_score === "string" ? Number(min_score) || undefined : undefined,
       minRating:

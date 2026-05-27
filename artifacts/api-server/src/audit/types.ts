@@ -8,8 +8,66 @@ export const VERTICALS = [
   "electrical",
   "plumbing",
   "pest",
+  "landscaping",
+  "garage_door",
+  "locksmith",
+  "painting",
+  "flooring",
+  "handyman",
+  "junk_removal",
 ] as const;
 export type Vertical = (typeof VERTICALS)[number];
+
+export const MSAS = ["metro_atlanta", "augusta"] as const;
+export type Msa = (typeof MSAS)[number];
+
+export const ATLANTA_CITIES: ReadonlySet<string> = new Set(
+  [
+    "atlanta",
+    "marietta",
+    "alpharetta",
+    "roswell",
+    "duluth",
+    "sandy springs",
+    "cumming",
+    "norcross",
+    "lawrenceville",
+    "smyrna",
+    "decatur",
+    "kennesaw",
+    "johns creek",
+    "dunwoody",
+    "tucker",
+    "brookhaven",
+  ].map((c) => c.toLowerCase()),
+);
+
+export const AUGUSTA_CITIES: ReadonlySet<string> = new Set(
+  [
+    "augusta",
+    "evans",
+    "martinez",
+    "grovetown",
+    "hephzibah",
+    "north augusta",
+    "fort gordon",
+    "harlem",
+    "thomson",
+    "aiken",
+  ].map((c) => c.toLowerCase()),
+);
+
+export function inferMsa(city: string): Msa | null {
+  const c = city.trim().toLowerCase();
+  if (ATLANTA_CITIES.has(c)) return "metro_atlanta";
+  if (AUGUSTA_CITIES.has(c)) return "augusta";
+  return null;
+}
+
+export const MSA_SEED_CITIES: Record<Msa, string> = {
+  metro_atlanta: "Atlanta",
+  augusta: "Augusta",
+};
 
 export const PIPELINE_STATUSES = [
   "identified",

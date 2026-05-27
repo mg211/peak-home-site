@@ -18,6 +18,13 @@ const VERTICAL_QUERY: Record<Vertical, string> = {
   electrical: "electrician",
   plumbing: "plumber",
   pest: "pest control",
+  landscaping: "landscaping company",
+  garage_door: "garage door repair",
+  locksmith: "locksmith",
+  painting: "painting contractor",
+  flooring: "flooring contractor",
+  handyman: "handyman service",
+  junk_removal: "junk removal service",
 };
 
 function getApiKey(): string | null {

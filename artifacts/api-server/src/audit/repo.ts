@@ -78,6 +78,7 @@ export async function getBusinessById(id: string): Promise<Business | null> {
 export async function listBusinesses(filters: {
   vertical?: Vertical;
   city?: string;
+  msa?: string;
   minScore?: number;
   minRating?: number;
   status?: string;
@@ -94,6 +95,7 @@ export async function listBusinesses(filters: {
     if (filters.vertical && b.vertical !== filters.vertical) return false;
     if (filters.city && b.city.toLowerCase() !== filters.city.toLowerCase())
       return false;
+    if (filters.msa && b.msa !== filters.msa) return false;
     if (filters.status && b.pipeline_status !== filters.status) return false;
     if (
       typeof filters.minRating === "number" &&

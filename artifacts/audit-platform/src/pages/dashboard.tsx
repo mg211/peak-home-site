@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   api,
   VERTICALS,
+  MSAS,
+  MSA_LABELS,
   PIPELINE_STATUSES,
   type BusinessListItem,
 } from "@/lib/api";
@@ -56,6 +58,7 @@ export default function DashboardPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [vertical, setVertical] = useState<string>("all");
+  const [msa, setMsa] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
   const [minScore, setMinScore] = useState<number>(0);
   const [minRating, setMinRating] = useState<number>(0);
@@ -69,6 +72,7 @@ export default function DashboardPage() {
     queryKey: [
       "businesses",
       vertical,
+      msa,
       status,
       minScore,
       minRating,
@@ -78,6 +82,7 @@ export default function DashboardPage() {
     queryFn: () => {
       const qs = new URLSearchParams();
       if (vertical !== "all") qs.set("vertical", vertical);
+      if (msa !== "all") qs.set("msa", msa);
       if (status !== "all") qs.set("status", status);
       if (minScore > 0) qs.set("min_score", String(minScore));
       if (minRating > 0) qs.set("min_rating", String(minRating));
@@ -117,6 +122,34 @@ export default function DashboardPage() {
     onError: (e: Error) =>
       toast({
         title: "Discover failed",
+        description: e.message,
+        variant: "destructive",
+      }),
+  });
+
+  const seedAll = useMutation({
+    mutationFn: () =>
+      api.post<{
+        discovered: number;
+        configured: boolean;
+        legs: Array<{ msa: string; vertical: string; discovered: number; error?: string }>;
+      }>("/audit/discover/seed-all", { limit: discoverLimit }),
+    onSuccess: (r) => {
+      const failed = r.legs.filter((l) => l.error).length;
+      toast({
+        title: `Seeded ${r.discovered} businesses across ${r.legs.length} legs`,
+        description: r.configured
+          ? failed > 0
+            ? `${failed} leg(s) failed — check server logs`
+            : "Audit jobs enqueued for Atlanta + Augusta"
+          : "GOOGLE_PLACES_API_KEY not set — no real results",
+        variant: failed > 0 ? "destructive" : "default",
+      });
+      qc.invalidateQueries({ queryKey: ["businesses"] });
+    },
+    onError: (e: Error) =>
+      toast({
+        title: "Seed failed",
         description: e.message,
         variant: "destructive",
       }),
@@ -188,7 +221,21 @@ export default function DashboardPage() {
           >
             {discover.isPending ? "Discovering…" : "Discover"}
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => seedAll.mutate()}
+            disabled={seedAll.isPending}
+            data-testid="button-seed-all"
+            title="Run discovery across all 12 verticals in Atlanta + Augusta"
+          >
+            {seedAll.isPending ? "Seeding…" : "Seed Atlanta + Augusta"}
+          </Button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Seeding runs all 12 verticals × 2 metros (24 Places queries). Use the
+          Limit field above to cap businesses per leg.
+        </p>
       </Card>
 
       <div className="grid grid-cols-3 gap-4">
@@ -211,13 +258,27 @@ export default function DashboardPage() {
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground">Vertical</label>
             <Select value={vertical} onValueChange={setVertical}>
-              <SelectTrigger className="w-32" data-testid="select-filter-vertical">
+              <SelectTrigger className="w-36" data-testid="select-filter-vertical">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
                 {VERTICALS.map((v) => (
                   <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">MSA</label>
+            <Select value={msa} onValueChange={setMsa}>
+              <SelectTrigger className="w-40" data-testid="select-filter-msa">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                {MSAS.map((m) => (
+                  <SelectItem key={m} value={m}>{MSA_LABELS[m] ?? m}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

@@ -158,7 +158,20 @@ export const VERTICALS = [
   "electrical",
   "plumbing",
   "pest",
+  "landscaping",
+  "garage_door",
+  "locksmith",
+  "painting",
+  "flooring",
+  "handyman",
+  "junk_removal",
 ] as const;
+
+export const MSAS = ["metro_atlanta", "augusta"] as const;
+export const MSA_LABELS: Record<string, string> = {
+  metro_atlanta: "Metro Atlanta",
+  augusta: "Augusta",
+};
 
 export const TEMPLATE_KEYS = ["ads_led", "reviews_led", "tracking_led"] as const;
 export const TEMPLATE_LABELS: Record<string, string> = {
