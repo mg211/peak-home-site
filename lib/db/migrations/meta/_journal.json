@@ -29,6 +29,20 @@
       "when": 1779900318728,
       "tag": "0003_add_audit_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1779902400000,
+      "tag": "0004_outreach_email_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1779904800000,
+      "tag": "0005_add_is_test_to_leads",
+      "breakpoints": true
     }
   ]
 }

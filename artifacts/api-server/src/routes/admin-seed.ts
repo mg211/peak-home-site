@@ -2,25 +2,22 @@
  * Admin Seed Routes
  * ==================
  *
- * POST /api/admin/seed-test-leads  → inserts 5 form-fill + 5 phone-click
- * test leads tagged is_test=true so the team can verify the pipeline
- * without filling out forms.
+ * POST /api/admin/seed-test-leads
+ *   Drives the same 10 seed payloads through the live tracking
+ *   endpoints (/api/track-lead and /api/track-phone) over HTTP so the
+ *   full ingest path — validation, DB insert, Notion sync, event
+ *   forwarding — is exercised end-to-end. Each payload is tagged
+ *   is_test=true so the wipe action can target only seed rows.
  *
- * Inserts run in-process (repo + Notion forwarder) so the dashboard
- * button doesn't depend on the server being able to reach itself over
- * HTTP. The CLI script `seed-test-leads.ts` exercises the real network
- * path instead.
+ *   This is the same path as the CLI script in
+ *   scripts/seed-test-leads.ts; the dashboard button calls this
+ *   admin-gated route so it inherits Replit Auth.
  */
 
 import { Router, type IRouter, type Request, type Response } from "express";
 import { logger } from "../lib/logger";
 import { requireAdmin } from "../middleware/require-admin";
-import { insertLead, getLeadCount } from "../database/leads-repo";
-import { sendLeadToNotion } from "../services/notion";
-import { forwardLeadEvent } from "../services/event-forwarder";
-import { normalizeSource } from "../lib/normalize-source";
-import { normalizePhone } from "../lib/normalize-phone";
-import { insertLeadSchema } from "@workspace/db";
+import { getLeadCount } from "../database/leads-repo";
 import {
   SEED_FORM_PAYLOADS,
   SEED_PHONE_PAYLOADS,
@@ -32,121 +29,63 @@ interface SeedReport {
   kind: "form" | "phone";
   index: number;
   ok: boolean;
+  status?: number;
   lead_id?: number;
   error?: string;
+}
+
+function originFromRequest(req: Request): string {
+  const port = process.env["PORT"] ?? "8080";
+  const explicit = process.env["SEED_BASE_URL"];
+  if (explicit) return explicit;
+  const host = req.get("host");
+  const proto = (req.get("x-forwarded-proto") ?? req.protocol ?? "http").split(",")[0]!.trim();
+  if (host) return `${proto}://${host}`;
+  return `http://127.0.0.1:${port}`;
+}
+
+async function postTracking(
+  baseUrl: string,
+  path: string,
+  body: unknown,
+): Promise<{ ok: boolean; status: number; lead_id?: number; error?: string }> {
+  try {
+    const res = await fetch(`${baseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let lead_id: number | undefined;
+    try {
+      const json = (await res.json()) as { lead_id?: number };
+      if (typeof json.lead_id === "number") lead_id = json.lead_id;
+    } catch {
+      // ignore – endpoint may not return JSON in error cases
+    }
+    return { ok: res.ok, status: res.status, lead_id };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 router.post(
   "/admin/seed-test-leads",
   requireAdmin,
-  async (_req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
+    const baseUrl = originFromRequest(req);
     const results: SeedReport[] = [];
 
     for (let i = 0; i < SEED_FORM_PAYLOADS.length; i++) {
-      const p = SEED_FORM_PAYLOADS[i]!;
-      const candidate = {
-        name: `${p.form_data.firstName} ${p.form_data.lastName}`.trim(),
-        phone: normalizePhone(p.form_data.phone),
-        email: p.form_data.email ?? null,
-        service: p.form_data.serviceType ?? null,
-        message: p.form_data.message ?? null,
-        page_url: p.page,
-        utm_source: p.attribution.utm_source,
-        utm_medium: p.attribution.utm_medium,
-        utm_campaign: p.attribution.utm_campaign,
-        gclid: null,
-        fbclid: null,
-        lead_type: "form_submit",
-        landing_page: p.attribution.landing_page,
-        device_type: "desktop",
-        normalized_source: normalizeSource(
-          p.attribution.utm_source,
-          p.attribution.utm_medium,
-          null,
-          null,
-        ),
-        raw_payload: p as unknown as Record<string, unknown>,
-        visitor_id: null,
-        session_id: null,
-        is_test: true,
-      };
-      const parsed = insertLeadSchema.safeParse(candidate);
-      if (!parsed.success) {
-        results.push({
-          kind: "form",
-          index: i,
-          ok: false,
-          error: "validation failed",
-        });
-        continue;
-      }
-      try {
-        const lead = await insertLead(parsed.data);
-        void forwardLeadEvent(lead, "form_submit");
-        void sendLeadToNotion(lead);
-        results.push({ kind: "form", index: i, ok: true, lead_id: lead.id });
-      } catch (err) {
-        results.push({
-          kind: "form",
-          index: i,
-          ok: false,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
+      const r = await postTracking(baseUrl, "/api/track-lead", SEED_FORM_PAYLOADS[i]);
+      results.push({ kind: "form", index: i, ...r });
     }
-
     for (let i = 0; i < SEED_PHONE_PAYLOADS.length; i++) {
-      const p = SEED_PHONE_PAYLOADS[i]!;
-      const leadType = /emergency/i.test(p.source) ? "emergency_click" : "phone_click";
-      const candidate = {
-        name: null,
-        phone: normalizePhone(p.phone_number),
-        email: null,
-        service: leadType === "emergency_click" ? "emergency" : null,
-        message: `Phone click from ${p.source} (seed)`,
-        page_url: p.page,
-        utm_source: p.attribution.utm_source,
-        utm_medium: p.attribution.utm_medium,
-        utm_campaign: p.attribution.utm_campaign,
-        gclid: null,
-        fbclid: null,
-        lead_type: leadType,
-        landing_page: p.attribution.landing_page,
-        device_type: "mobile",
-        normalized_source: normalizeSource(
-          p.attribution.utm_source,
-          p.attribution.utm_medium,
-          null,
-          null,
-        ),
-        raw_payload: p as unknown as Record<string, unknown>,
-        visitor_id: null,
-        session_id: null,
-        is_test: true,
-      };
-      const parsed = insertLeadSchema.safeParse(candidate);
-      if (!parsed.success) {
-        results.push({
-          kind: "phone",
-          index: i,
-          ok: false,
-          error: "validation failed",
-        });
-        continue;
-      }
-      try {
-        const lead = await insertLead(parsed.data);
-        void forwardLeadEvent(lead, leadType);
-        void sendLeadToNotion(lead);
-        results.push({ kind: "phone", index: i, ok: true, lead_id: lead.id });
-      } catch (err) {
-        results.push({
-          kind: "phone",
-          index: i,
-          ok: false,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
+      const r = await postTracking(baseUrl, "/api/track-phone", SEED_PHONE_PAYLOADS[i]);
+      results.push({ kind: "phone", index: i, ...r });
     }
 
     const passed = results.filter((r) => r.ok).length;
@@ -154,8 +93,8 @@ router.post(
     const totalAfter = await getLeadCount();
 
     logger.info(
-      { passed, failed, total_leads_after: totalAfter },
-      "Seed test leads inserted",
+      { passed, failed, total_leads_after: totalAfter, base_url: baseUrl },
+      "Seed test leads driven through live tracking endpoints",
     );
 
     res.json({
@@ -163,6 +102,7 @@ router.post(
       passed,
       failed,
       total_leads_after: totalAfter,
+      base_url: baseUrl,
       results,
     });
   },

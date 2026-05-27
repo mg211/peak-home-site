@@ -576,7 +576,15 @@ export default function AdminLeads() {
                 Every form submission with full marketing attribution. Newest first.
               </p>
             </div>
-            <div className="text-sm text-muted-foreground">
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <button
+                onClick={seedTestLeads}
+                disabled={seeding}
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
+                title="Insert 10 fake test leads (5 form + 5 phone) tagged is_test=true"
+              >
+                {seeding ? "Seeding…" : "Seed test data"}
+              </button>
               {leads ? (
                 <span className="px-3 py-1 rounded-full bg-muted border border-border">
                   {leads.length} total leads
@@ -618,14 +626,6 @@ export default function AdminLeads() {
                   </option>
                 ))}
               </select>
-              <button
-                onClick={seedTestLeads}
-                disabled={seeding}
-                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
-                title="Insert 10 fake test leads (5 form + 5 phone) tagged is_test=true"
-              >
-                {seeding ? "Seeding…" : "Seed test data"}
-              </button>
               <button
                 onClick={() => downloadCSV(filteredLeads)}
                 className="inline-flex items-center gap-2 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
