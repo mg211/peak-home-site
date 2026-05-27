@@ -377,8 +377,38 @@ export default function Admin() {
       | { status: "loaded"; items: CampaignSessionRow[]; total: number; loadingMore?: boolean }
     >
   >({});
-  const [sessionFromDate, setSessionFromDate] = useState<string>("");
-  const [sessionToDate, setSessionToDate] = useState<string>("");
+  const [sessionFromDate, setSessionFromDate] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("from") ?? "";
+  });
+  const [sessionToDate, setSessionToDate] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("to") ?? "";
+  });
+
+  // Keep the URL querystring in sync with the drill-down date range so
+  // operators can bookmark / share a specific window and the filter survives
+  // a page reload.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (sessionFromDate) {
+      params.set("from", sessionFromDate);
+    } else {
+      params.delete("from");
+    }
+    if (sessionToDate) {
+      params.set("to", sessionToDate);
+    } else {
+      params.delete("to");
+    }
+    const qs = params.toString();
+    const newUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (newUrl !== currentUrl) {
+      window.history.replaceState(null, "", newUrl);
+    }
+  }, [sessionFromDate, sessionToDate]);
 
   const SESSIONS_PAGE_SIZE = 50;
 
