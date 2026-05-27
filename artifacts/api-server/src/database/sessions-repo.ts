@@ -9,11 +9,12 @@
 
 import {
   db,
+  leadsTable,
   trackingSessionsTable,
   type InsertTrackingSession,
   type TrackingSession,
 } from "@workspace/db";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, isNull, sql } from "drizzle-orm";
 
 /**
  * Insert a tracking session row. Idempotent on `session_id` — if a session
@@ -134,4 +135,49 @@ export async function getSessionCountByNormalizedSource(): Promise<
     })
     .from(trackingSessionsTable)
     .groupBy(trackingSessionsTable.normalized_source);
+}
+
+/**
+ * All sessions for a given utm_campaign, ordered newest → oldest.
+ * Used by GET /api/admin/sessions?utm_campaign=X to power the drill-down
+ * expansion in the Campaigns table. Each row includes a lead_count showing
+ * how many total leads that visitor has ever generated.
+ *
+ * Pass the literal string "(none)" to fetch sessions with no campaign tag.
+ */
+export async function getSessionsByCampaignName(
+  campaign: string,
+): Promise<Array<TrackingSession & { lead_count: number }>> {
+  const condition =
+    campaign === "(none)"
+      ? isNull(trackingSessionsTable.utm_campaign)
+      : eq(trackingSessionsTable.utm_campaign, campaign);
+
+  return db
+    .select({
+      id: trackingSessionsTable.id,
+      session_id: trackingSessionsTable.session_id,
+      visitor_id: trackingSessionsTable.visitor_id,
+      landing_page: trackingSessionsTable.landing_page,
+      referrer: trackingSessionsTable.referrer,
+      utm_source: trackingSessionsTable.utm_source,
+      utm_medium: trackingSessionsTable.utm_medium,
+      utm_campaign: trackingSessionsTable.utm_campaign,
+      gclid: trackingSessionsTable.gclid,
+      fbclid: trackingSessionsTable.fbclid,
+      normalized_source: trackingSessionsTable.normalized_source,
+      user_agent: trackingSessionsTable.user_agent,
+      device_type: trackingSessionsTable.device_type,
+      browser: trackingSessionsTable.browser,
+      ip_address: trackingSessionsTable.ip_address,
+      created_at: trackingSessionsTable.created_at,
+      lead_count: sql<number>`(
+        SELECT count(*)::int
+        FROM ${leadsTable} l
+        WHERE l.visitor_id = ${trackingSessionsTable.visitor_id}
+      )`,
+    })
+    .from(trackingSessionsTable)
+    .where(condition)
+    .orderBy(desc(trackingSessionsTable.created_at));
 }

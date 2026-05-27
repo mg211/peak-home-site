@@ -63,6 +63,16 @@ interface CampaignRow {
   emergency_clicks: number;
 }
 
+interface CampaignSessionRow {
+  id: string;
+  session_id: string;
+  visitor_id: string | null;
+  landing_page: string | null;
+  device_type: string | null;
+  created_at: string;
+  lead_count: number;
+}
+
 interface LandingPageRow {
   landing_page: string;
   sessions: number;
@@ -358,6 +368,28 @@ export default function Admin() {
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [sources, setSources] = useState<SourceRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [expandedCampaign, setExpandedCampaign] = useState<string | null>(null);
+  const [campaignSessions, setCampaignSessions] = useState<
+    Record<string, CampaignSessionRow[] | "loading" | "error">
+  >({});
+
+  async function toggleCampaign(campaign: string) {
+    if (expandedCampaign === campaign) {
+      setExpandedCampaign(null);
+      return;
+    }
+    setExpandedCampaign(campaign);
+    if (campaignSessions[campaign]) return;
+    setCampaignSessions((prev) => ({ ...prev, [campaign]: "loading" }));
+    try {
+      const result = await fetchJson<{ items: CampaignSessionRow[] }>(
+        `/api/admin/sessions?utm_campaign=${encodeURIComponent(campaign)}`,
+      );
+      setCampaignSessions((prev) => ({ ...prev, [campaign]: result.items }));
+    } catch {
+      setCampaignSessions((prev) => ({ ...prev, [campaign]: "error" }));
+    }
+  }
 
   // Initial load + 15s feed poll
   useEffect(() => {
@@ -578,6 +610,7 @@ export default function Admin() {
               <table className="w-full text-sm">
                 <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
+                    <th className="px-4 py-2 w-6"></th>
                     <th className="px-4 py-2">Campaign</th>
                     <th className="px-4 py-2 text-right">Sessions</th>
                     <th className="px-4 py-2 text-right">Leads</th>
@@ -586,20 +619,72 @@ export default function Admin() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {(campaigns ?? []).map((row) => (
-                    <tr key={row.campaign} className="hover:bg-muted/30">
-                      <td className="px-4 py-2">{row.campaign}</td>
-                      <td className="px-4 py-2 text-right text-muted-foreground">{row.sessions}</td>
-                      <td className="px-4 py-2 text-right font-semibold">{row.total}</td>
-                      <td className="px-4 py-2 text-right text-muted-foreground">
-                        {row.phone_clicks + row.emergency_clicks}
-                      </td>
-                      <td className="px-4 py-2 text-right text-muted-foreground">{row.form_submits}</td>
-                    </tr>
-                  ))}
+                  {(campaigns ?? []).map((row) => {
+                    const isOpen = expandedCampaign === row.campaign;
+                    const rowSessions = campaignSessions[row.campaign];
+                    return (
+                      <>
+                        <tr
+                          key={row.campaign}
+                          className="hover:bg-muted/30 cursor-pointer"
+                          onClick={() => toggleCampaign(row.campaign)}
+                        >
+                          <td className="px-4 py-2 text-muted-foreground select-none">
+                            <span className="inline-block transition-transform duration-150" style={{ transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}>
+                              ▶
+                            </span>
+                          </td>
+                          <td className="px-4 py-2 font-medium">{row.campaign}</td>
+                          <td className="px-4 py-2 text-right text-muted-foreground">{row.sessions}</td>
+                          <td className="px-4 py-2 text-right font-semibold">{row.total}</td>
+                          <td className="px-4 py-2 text-right text-muted-foreground">
+                            {row.phone_clicks + row.emergency_clicks}
+                          </td>
+                          <td className="px-4 py-2 text-right text-muted-foreground">{row.form_submits}</td>
+                        </tr>
+                        {isOpen && (
+                          <tr key={`${row.campaign}-sessions`}>
+                            <td colSpan={6} className="p-0 bg-muted/20">
+                              {rowSessions === "loading" && (
+                                <p className="px-8 py-3 text-xs text-muted-foreground">Loading sessions…</p>
+                              )}
+                              {rowSessions === "error" && (
+                                <p className="px-8 py-3 text-xs text-red-400">Failed to load sessions.</p>
+                              )}
+                              {Array.isArray(rowSessions) && rowSessions.length === 0 && (
+                                <p className="px-8 py-3 text-xs text-muted-foreground">No sessions recorded for this campaign.</p>
+                              )}
+                              {Array.isArray(rowSessions) && rowSessions.length > 0 && (
+                                <table className="w-full text-xs">
+                                  <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                                    <tr>
+                                      <th className="pl-8 pr-4 py-2">Timestamp</th>
+                                      <th className="px-4 py-2">Landing Page</th>
+                                      <th className="px-4 py-2">Device</th>
+                                      <th className="px-4 py-2 text-right">Leads</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-border/50">
+                                    {rowSessions.map((s) => (
+                                      <tr key={s.session_id} className="hover:bg-muted/30">
+                                        <td className="pl-8 pr-4 py-1.5 text-muted-foreground whitespace-nowrap">{fmtDate(s.created_at)}</td>
+                                        <td className="px-4 py-1.5 max-w-[200px] truncate" title={s.landing_page ?? "—"}>{s.landing_page ?? "—"}</td>
+                                        <td className="px-4 py-1.5 text-muted-foreground capitalize">{s.device_type ?? "—"}</td>
+                                        <td className="px-4 py-1.5 text-right font-semibold">{s.lead_count}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </>
+                    );
+                  })}
                   {campaigns && campaigns.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                      <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
                         No campaign data yet.
                       </td>
                     </tr>

@@ -33,6 +33,7 @@ import {
   getRecentSessions,
   getSessionCount,
   getSessionsByCampaign,
+  getSessionsByCampaignName,
   getSessionsByVisitorId,
   getSessionCountByNormalizedSource,
 } from "../database/sessions-repo";
@@ -189,10 +190,16 @@ router.get("/admin/landing-pages", async (_req: Request, res: Response) => {
   }
 });
 
-router.get("/admin/sessions", async (_req: Request, res: Response) => {
+router.get("/admin/sessions", async (req: Request, res: Response) => {
+  const campaign = req.query.utm_campaign;
   try {
-    const items = await getRecentSessions(50);
-    res.json({ items });
+    if (typeof campaign === "string" && campaign.length > 0) {
+      const items = await getSessionsByCampaignName(campaign);
+      res.json({ items });
+    } else {
+      const items = await getRecentSessions(50);
+      res.json({ items });
+    }
   } catch (err) {
     logger.error({ err }, "Failed to load recent sessions");
     res.status(500).json({ error: "Failed to load sessions" });
