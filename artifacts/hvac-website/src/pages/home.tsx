@@ -221,7 +221,7 @@ export default function Home() {
                 </ul>
                 <Button asChild className="w-full mt-auto group/btn" data-event="service_click">
                   <Link href="/hvac" data-testid="button-home-hvac-learn">
-                    Learn More <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
+                    Explore HVAC Services <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
                   </Link>
                 </Button>
               </CardContent>
@@ -254,7 +254,7 @@ export default function Home() {
                 </ul>
                 <Button asChild className="w-full mt-auto bg-accent hover:bg-accent/90 text-accent-foreground group/btn" data-event="service_click">
                   <Link href="/electrical" data-testid="button-home-electrical-learn">
-                    Learn More <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
+                    Explore Electrical Services <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
                   </Link>
                 </Button>
               </CardContent>
