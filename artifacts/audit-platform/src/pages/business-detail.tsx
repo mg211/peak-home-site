@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,6 +7,8 @@ import {
   TEMPLATE_KEYS,
   TEMPLATE_LABELS,
   type BusinessDetail,
+  type EmailConfig,
+  type OutreachAttempt,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +29,16 @@ function contactName(c: { first_name: string | null; last_name: string | null })
   return [c.first_name, c.last_name].filter(Boolean).join(" ") || "—";
 }
 
+function statusVariant(
+  status: string,
+): "default" | "secondary" | "destructive" | "outline" {
+  if (status === "bounced" || status === "failed") return "destructive";
+  if (status === "replied") return "default";
+  if (status === "opened" || status === "delivered" || status === "sent")
+    return "secondary";
+  return "outline";
+}
+
 export default function BusinessDetailPage() {
   const [, params] = useRoute("/business/:id");
   const id = params?.id ?? "";
@@ -35,12 +47,34 @@ export default function BusinessDetailPage() {
   const [draftKey, setDraftKey] = useState<string>("ads_led");
   const [draftBody, setDraftBody] = useState<string>("");
   const [draftSubject, setDraftSubject] = useState<string>("");
+  const [toEmail, setToEmail] = useState<string>("");
+  const [contactId, setContactId] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
 
   const detail = useQuery({
     queryKey: ["business", id],
     queryFn: () => api.get<BusinessDetail>(`/audit/businesses/${id}`),
     enabled: !!id,
   });
+
+  const emailCfg = useQuery({
+    queryKey: ["email-config"],
+    queryFn: () => api.get<EmailConfig>(`/audit/email-config`),
+  });
+
+  // Pre-fill to_email + contact_id once when contacts first load.
+  // Gated so admins can clear/edit the field without it auto-refilling.
+  useEffect(() => {
+    if (prefilled || !detail.data) return;
+    const validContact = detail.data.contacts.find(
+      (c) => c.email && /.+@.+\..+/.test(c.email),
+    );
+    if (validContact) {
+      setToEmail(validContact.email!);
+      setContactId(validContact.id);
+    }
+    setPrefilled(true);
+  }, [detail.data, prefilled]);
 
   const refresh = useMutation({
     mutationFn: () => api.post(`/audit/businesses/${id}/refresh`, {}),
@@ -74,13 +108,40 @@ export default function BusinessDetailPage() {
       toast({ title: "Draft failed", description: e.message, variant: "destructive" }),
   });
 
+  // Send via SendGrid
+  const sendEmail = useMutation({
+    mutationFn: () =>
+      api.post<{ sent: true; attempt_id: string }>(`/audit/outreach`, {
+        business_id: id,
+        channel: "email",
+        template_key: draftKey,
+        subject: draftSubject,
+        body: draftBody,
+        to_email: toEmail,
+        contact_id: contactId,
+        send: true,
+      }),
+    onSuccess: () => {
+      toast({ title: "Email sent" });
+      setDraftBody("");
+      setDraftSubject("");
+      qc.invalidateQueries({ queryKey: ["business", id] });
+    },
+    onError: (e: Error) =>
+      toast({ title: "Send failed", description: e.message, variant: "destructive" }),
+  });
+
+  // Log as already-sent (manual workflow)
   const logOutreach = useMutation({
     mutationFn: () =>
       api.post(`/audit/outreach`, {
         business_id: id,
         channel: "email",
         template_key: draftKey,
-        body: `Subject: ${draftSubject}\n\n${draftBody}`,
+        subject: draftSubject,
+        body: draftBody,
+        to_email: toEmail || null,
+        contact_id: contactId,
       }),
     onSuccess: () => {
       toast({ title: "Outreach logged" });
@@ -88,6 +149,33 @@ export default function BusinessDetailPage() {
       setDraftSubject("");
       qc.invalidateQueries({ queryKey: ["business", id] });
     },
+    onError: (e: Error) =>
+      toast({ title: "Log failed", description: e.message, variant: "destructive" }),
+  });
+
+  const markReplied = useMutation({
+    mutationFn: (outreachId: string) =>
+      api.post(`/audit/outreach/${outreachId}/replied`, {}),
+    onSuccess: () => {
+      toast({ title: "Marked as replied" });
+      qc.invalidateQueries({ queryKey: ["business", id] });
+      qc.invalidateQueries({ queryKey: ["businesses"] });
+    },
+    onError: (e: Error) =>
+      toast({ title: "Failed", description: e.message, variant: "destructive" }),
+  });
+
+  const markBounced = useMutation({
+    mutationFn: (outreachId: string) =>
+      api.post(`/audit/outreach/${outreachId}/bounced`, {
+        reason: "manual_mark",
+      }),
+    onSuccess: () => {
+      toast({ title: "Marked as bounced" });
+      qc.invalidateQueries({ queryKey: ["business", id] });
+    },
+    onError: (e: Error) =>
+      toast({ title: "Failed", description: e.message, variant: "destructive" }),
   });
 
   const copy = async () => {
@@ -109,6 +197,8 @@ export default function BusinessDetailPage() {
 
   const { business: b, audit, jobs, signals, contacts, outreach } = detail.data;
   const sub = audit?.sub_scores ?? {};
+  const canSend =
+    !!emailCfg.data?.configured && /.+@.+\..+/.test(toEmail) && draftSubject && draftBody;
 
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
@@ -189,7 +279,20 @@ export default function BusinessDetailPage() {
       )}
 
       <Card className="p-4 space-y-3">
-        <div className="text-sm font-semibold">Draft outreach</div>
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-semibold">Draft outreach</div>
+          {emailCfg.data && !emailCfg.data.configured && (
+            <Badge variant="outline" className="text-xs">
+              Email sending not configured — log-only mode
+            </Badge>
+          )}
+          {emailCfg.data?.configured && (
+            <Badge variant="secondary" className="text-xs">
+              Sending from {emailCfg.data.from_email}
+            </Badge>
+          )}
+        </div>
+
         <div className="flex items-end gap-3">
           <Select value={draftKey} onValueChange={setDraftKey}>
             <SelectTrigger className="w-56" data-testid="select-template">
@@ -205,14 +308,26 @@ export default function BusinessDetailPage() {
             {draft.isPending ? "Drafting…" : "Generate draft"}
           </Button>
         </div>
+
         {(draftSubject || draftBody) && (
           <div className="space-y-2">
-            <Input
-              value={draftSubject}
-              onChange={(e) => setDraftSubject(e.target.value)}
-              placeholder="Subject"
-              data-testid="input-subject"
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <Input
+                value={toEmail}
+                onChange={(e) => {
+                  setToEmail(e.target.value);
+                  setContactId(null);
+                }}
+                placeholder="To: recipient@example.com"
+                data-testid="input-to-email"
+              />
+              <Input
+                value={draftSubject}
+                onChange={(e) => setDraftSubject(e.target.value)}
+                placeholder="Subject"
+                data-testid="input-subject"
+              />
+            </div>
             <Textarea
               value={draftBody}
               onChange={(e) => setDraftBody(e.target.value)}
@@ -220,16 +335,31 @@ export default function BusinessDetailPage() {
               className="font-mono text-xs"
               data-testid="textarea-body"
             />
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                onClick={() => sendEmail.mutate()}
+                disabled={sendEmail.isPending || !canSend}
+                data-testid="button-send-email"
+                title={
+                  !emailCfg.data?.configured
+                    ? "SENDGRID_API_KEY + OUTREACH_FROM_EMAIL required"
+                    : !/.+@.+\..+/.test(toEmail)
+                      ? "Enter a recipient email"
+                      : ""
+                }
+              >
+                {sendEmail.isPending ? "Sending…" : "Send email"}
+              </Button>
               <Button onClick={copy} variant="outline" data-testid="button-copy">
                 Copy to clipboard
               </Button>
               <Button
                 onClick={() => logOutreach.mutate()}
                 disabled={logOutreach.isPending || !draftBody}
+                variant="outline"
                 data-testid="button-log-outreach"
               >
-                Log as sent
+                Log as sent (manual)
               </Button>
             </div>
           </div>
@@ -242,11 +372,26 @@ export default function BusinessDetailPage() {
           {contacts.length === 0 && <div className="text-sm text-muted-foreground">None</div>}
           <ul className="space-y-1 text-sm">
             {contacts.map((c) => (
-              <li key={c.id}>
-                <span className="font-medium">{contactName(c)}</span>
-                <span className="text-muted-foreground">
-                  {" "}· {c.role ?? "—"} · {c.email ?? c.phone ?? "—"}
-                </span>
+              <li key={c.id} className="flex items-center justify-between">
+                <div>
+                  <span className="font-medium">{contactName(c)}</span>
+                  <span className="text-muted-foreground">
+                    {" "}· {c.role ?? "—"} · {c.email ?? c.phone ?? "—"}
+                  </span>
+                </div>
+                {c.email && (
+                  <button
+                    type="button"
+                    className="text-xs text-primary hover:underline ml-2"
+                    onClick={() => {
+                      setToEmail(c.email!);
+                      setContactId(c.id);
+                      toast({ title: `To: ${c.email}` });
+                    }}
+                  >
+                    Use
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -255,16 +400,68 @@ export default function BusinessDetailPage() {
         <Card className="p-4">
           <div className="text-sm font-semibold mb-2">Outreach history ({outreach.length})</div>
           {outreach.length === 0 && <div className="text-sm text-muted-foreground">None</div>}
-          <ul className="space-y-2 text-sm">
-            {outreach.map((o) => (
-              <li key={o.id} className="border-l-2 border-muted pl-2">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{o.channel ?? "—"} · {o.template_key ?? "ad-hoc"}</span>
-                  <span>{new Date(o.created_at).toLocaleDateString()}</span>
+          <ul className="space-y-3 text-sm">
+            {outreach.map((o: OutreachAttempt) => (
+              <li key={o.id} className="border-l-2 border-muted pl-3">
+                <div className="flex justify-between items-start gap-2 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-2 flex-wrap">
+                    <Badge variant={statusVariant(o.status)}>{o.status}</Badge>
+                    {o.opens > 0 && (
+                      <span className="text-primary">
+                        👁 {o.opens} open{o.opens === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {o.bounce_reason && (
+                      <span className="text-destructive">
+                        bounce: {o.bounce_reason}
+                      </span>
+                    )}
+                  </span>
+                  <span>
+                    {o.sent_at
+                      ? new Date(o.sent_at).toLocaleDateString()
+                      : new Date(o.created_at).toLocaleDateString()}
+                  </span>
                 </div>
-                <div className="text-muted-foreground line-clamp-3 whitespace-pre-wrap">
+                <div className="text-xs text-muted-foreground mt-1">
+                  {o.channel ?? "—"} · {o.template_key ?? "ad-hoc"}
+                  {o.to_email && ` · → ${o.to_email}`}
+                  {o.provider && ` · ${o.provider}`}
+                </div>
+                {o.subject && (
+                  <div className="font-medium text-xs mt-1">{o.subject}</div>
+                )}
+                <div className="text-muted-foreground line-clamp-3 whitespace-pre-wrap mt-1">
                   {o.body}
                 </div>
+                {o.reply_text && (
+                  <div className="mt-1 p-2 bg-muted rounded text-xs">
+                    <span className="font-semibold">Reply:</span> {o.reply_text}
+                  </div>
+                )}
+                {o.status !== "replied" && o.status !== "bounced" && (
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      type="button"
+                      className="text-xs text-primary hover:underline"
+                      onClick={() => markReplied.mutate(o.id)}
+                      disabled={markReplied.isPending}
+                      data-testid={`button-mark-replied-${o.id}`}
+                    >
+                      Mark replied
+                    </button>
+                    {o.provider && (
+                      <button
+                        type="button"
+                        className="text-xs text-destructive hover:underline"
+                        onClick={() => markBounced.mutate(o.id)}
+                        disabled={markBounced.isPending}
+                      >
+                        Mark bounced
+                      </button>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

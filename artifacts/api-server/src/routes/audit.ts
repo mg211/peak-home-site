@@ -30,7 +30,14 @@ import {
   recordOutreach,
   updatePipelineStatus,
   upsertBusinessFromPlace,
+  markOutreachReplied,
+  markOutreachBouncedById,
 } from "../audit/repo";
+import {
+  sendOutreachEmail,
+  isEmailConfigured,
+  getFromAddress,
+} from "../audit/email-sender";
 import { enqueueFullAudit } from "../audit/worker";
 import { syncBusinessToNotion } from "../audit/notion-sync";
 import {
@@ -39,7 +46,7 @@ import {
   type TemplateKey,
 } from "../audit/templates";
 import { VERTICALS, type Vertical } from "../audit/types";
-import { db, rawSignalsTable } from "@workspace/db";
+import { db, rawSignalsTable, outreachAttemptsTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 
 const router: IRouter = Router();
@@ -336,32 +343,148 @@ router.post(
 );
 
 // ─── POST /audit/outreach ───────────────────────────────────────────────
+//
+// Two modes:
+//   { send: false } (or omitted) — log a drafted/manual outreach attempt.
+//                                  Status is "sent" (the admin handled the
+//                                  actual send themselves).
+//   { send: true,  to_email, subject } — actually send via SendGrid.
+//                                  Returns 412 if email is not configured.
 
 router.post("/audit/outreach", async (req: Request, res: Response) => {
-  const { business_id, template_key, body, channel } = req.body as {
+  const {
+    business_id,
+    template_key,
+    subject,
+    body,
+    channel,
+    to_email,
+    contact_id,
+    send,
+  } = req.body as {
     business_id?: string;
     template_key?: string;
+    subject?: string;
     body?: string;
     channel?: string;
+    to_email?: string;
+    contact_id?: string | null;
+    send?: boolean;
   };
+
   if (!business_id || !body) {
     res.status(400).json({ error: "business_id and body required" });
     return;
   }
+
   try {
     const business = await getBusinessById(business_id);
     if (!business) {
       res.status(404).json({ error: "Business not found" });
       return;
     }
+
+    // ── send path ──────────────────────────────────────────────────────
+    if (send) {
+      if (!to_email || !/.+@.+\..+/.test(to_email)) {
+        res.status(400).json({ error: "Valid to_email required when send=true" });
+        return;
+      }
+      if (!subject || subject.trim().length === 0) {
+        res.status(400).json({ error: "subject required when send=true" });
+        return;
+      }
+      if (!isEmailConfigured()) {
+        res.status(412).json({
+          error:
+            "Email sending not configured. Set SENDGRID_API_KEY and OUTREACH_FROM_EMAIL.",
+        });
+        return;
+      }
+
+      const from = getFromAddress();
+      // Insert the row first so we have the id to thread through custom_args
+      const attempt = await recordOutreach({
+        business_id,
+        contact_id: contact_id ?? null,
+        channel: channel ?? "email",
+        template_key: template_key ?? "manual",
+        subject,
+        body,
+        to_email,
+        from_email: from?.email ?? null,
+        provider: "sendgrid",
+        status: "queued",
+      });
+
+      const result = await sendOutreachEmail({
+        to: to_email,
+        subject,
+        body,
+        outreachId: attempt.id,
+        businessId: business_id,
+      });
+
+      if (result.ok) {
+        // Update the row with provider message id + sent timestamp
+        await db
+          .update(outreachAttemptsTable)
+          .set({
+            status: "sent",
+            sent_at: new Date(),
+            provider_message_id: result.messageId,
+          })
+          .where(eq(outreachAttemptsTable.id, attempt.id));
+
+        if (
+          business.pipeline_status === "identified" ||
+          business.pipeline_status === "audited"
+        ) {
+          await updatePipelineStatus(business_id, "outreach_sent");
+        }
+
+        res.json({ sent: true, attempt_id: attempt.id });
+        return;
+      }
+
+      // Failure — mark the row failed and surface the error
+      await db
+        .update(outreachAttemptsTable)
+        .set({
+          status: "failed",
+          bounce_reason:
+            "skipped" in result && result.skipped
+              ? result.reason
+              : "error" in result
+                ? result.error
+                : "unknown error",
+        })
+        .where(eq(outreachAttemptsTable.id, attempt.id));
+
+      res.status(502).json({
+        error:
+          "skipped" in result && result.skipped
+            ? result.reason
+            : "error" in result
+              ? result.error
+              : "Send failed",
+        attempt_id: attempt.id,
+      });
+      return;
+    }
+
+    // ── log-only path (existing behavior) ──────────────────────────────
     const attempt = await recordOutreach({
       business_id,
-      contact_id: null,
+      contact_id: contact_id ?? null,
       channel: channel ?? "email",
       template_key: template_key ?? "manual",
+      subject: subject ?? null,
       body,
+      to_email: to_email ?? null,
+      status: "sent",
+      sent_at: new Date(),
     });
-    // Bump pipeline status if it's still pre-outreach
     if (
       business.pipeline_status === "identified" ||
       business.pipeline_status === "audited"
@@ -370,9 +493,70 @@ router.post("/audit/outreach", async (req: Request, res: Response) => {
     }
     res.json({ attempt });
   } catch (err) {
-    logger.error({ err }, "[audit] log outreach failed");
-    res.status(500).json({ error: "Failed to log outreach" });
+    logger.error({ err }, "[audit] outreach failed");
+    res.status(500).json({ error: "Failed to record outreach" });
   }
 });
+
+// ─── POST /audit/outreach/:id/replied ───────────────────────────────────
+// Manual "they wrote back" button. Bumps pipeline_status to "replied".
+
+router.post(
+  "/audit/outreach/:id/replied",
+  async (req: Request, res: Response) => {
+    const id = req.params["id"] as string;
+    const { reply_text } = req.body as { reply_text?: string };
+    if (!id) {
+      res.status(400).json({ error: "id required" });
+      return;
+    }
+    try {
+      const row = await markOutreachReplied(id, reply_text ?? null);
+      if (!row) {
+        res.status(404).json({ error: "Not found" });
+        return;
+      }
+      const business = await getBusinessById(row.business_id);
+      if (
+        business &&
+        ["identified", "audited", "outreach_sent", "contacted"].includes(
+          business.pipeline_status,
+        )
+      ) {
+        await updatePipelineStatus(row.business_id, "replied");
+      }
+      res.json({ attempt: row });
+    } catch (err) {
+      logger.error({ err }, "[audit] mark replied failed");
+      res.status(500).json({ error: "Failed to mark replied" });
+    }
+  },
+);
+
+// ─── POST /audit/outreach/:id/bounced ───────────────────────────────────
+// Manual override — useful when SendGrid webhooks aren't wired up yet.
+
+router.post(
+  "/audit/outreach/:id/bounced",
+  async (req: Request, res: Response) => {
+    const id = req.params["id"] as string;
+    const { reason } = req.body as { reason?: string };
+    if (!id) {
+      res.status(400).json({ error: "id required" });
+      return;
+    }
+    try {
+      const row = await markOutreachBouncedById(id, reason ?? "manual_mark");
+      if (!row) {
+        res.status(404).json({ error: "Not found" });
+        return;
+      }
+      res.json({ attempt: row });
+    } catch (err) {
+      logger.error({ err }, "[audit] mark bounced failed");
+      res.status(500).json({ error: "Failed to mark bounced" });
+    }
+  },
+);
 
 export default router;

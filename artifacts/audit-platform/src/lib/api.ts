@@ -87,14 +87,30 @@ export type Contact = {
 export type OutreachAttempt = {
   id: string;
   business_id: string;
+  contact_id: string | null;
   channel: string | null;
   template_key: string | null;
+  subject: string | null;
   body: string | null;
+  to_email: string | null;
+  from_email: string | null;
+  provider: string | null;
+  provider_message_id: string | null;
   status: string;
   sent_at: string | null;
+  opens: number;
+  last_opened_at: string | null;
+  bounced_at: string | null;
+  bounce_reason: string | null;
   reply_text: string | null;
   reply_at: string | null;
   created_at: string;
+};
+
+export type EmailConfig = {
+  configured: boolean;
+  webhook_configured: boolean;
+  from_email: string | null;
 };
 
 export type AuditJob = {
@@ -126,6 +142,7 @@ export const PIPELINE_STATUSES = [
   "identified",
   "audited",
   "outreach_sent",
+  "contacted",
   "replied",
   "discovery_booked",
   "discovery_completed",

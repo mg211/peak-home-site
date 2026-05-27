@@ -17,6 +17,7 @@ import {
   jsonb,
   integer,
   numeric,
+  boolean,
   index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -107,28 +108,44 @@ export const contactsTable = pgTable("contacts", {
   email: text("email"),
   phone: text("phone"),
   source: text("source"), // gbp | website | manual
+  email_valid: boolean("email_valid").notNull().default(true),
   verified_at: timestamp("verified_at", { withTimezone: true }),
 });
 
-export const outreachAttemptsTable = pgTable("outreach_attempts", {
-  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  business_id: uuid("business_id")
-    .notNull()
-    .references(() => businessesTable.id, { onDelete: "cascade" }),
-  contact_id: uuid("contact_id").references(() => contactsTable.id, {
-    onDelete: "set null",
-  }),
-  channel: text("channel"), // email | sms | fb_dm | linkedin
-  template_key: text("template_key"),
-  body: text("body"),
-  status: text("status").notNull().default("drafted"),
-  sent_at: timestamp("sent_at", { withTimezone: true }),
-  reply_text: text("reply_text"),
-  reply_at: timestamp("reply_at", { withTimezone: true }),
-  created_at: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const outreachAttemptsTable = pgTable(
+  "outreach_attempts",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    business_id: uuid("business_id")
+      .notNull()
+      .references(() => businessesTable.id, { onDelete: "cascade" }),
+    contact_id: uuid("contact_id").references(() => contactsTable.id, {
+      onDelete: "set null",
+    }),
+    channel: text("channel"), // email | sms | fb_dm | linkedin
+    template_key: text("template_key"),
+    subject: text("subject"),
+    body: text("body"),
+    to_email: text("to_email"),
+    from_email: text("from_email"),
+    provider: text("provider"), // sendgrid | null (manual)
+    provider_message_id: text("provider_message_id"),
+    status: text("status").notNull().default("drafted"),
+    sent_at: timestamp("sent_at", { withTimezone: true }),
+    opens: integer("opens").notNull().default(0),
+    last_opened_at: timestamp("last_opened_at", { withTimezone: true }),
+    bounced_at: timestamp("bounced_at", { withTimezone: true }),
+    bounce_reason: text("bounce_reason"),
+    reply_text: text("reply_text"),
+    reply_at: timestamp("reply_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("outreach_provider_msg_id_idx").on(t.provider_message_id),
+  ],
+);
 
 export const auditJobsTable = pgTable(
   "audit_jobs",

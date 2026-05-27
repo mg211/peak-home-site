@@ -343,13 +343,135 @@ export async function recordOutreach(input: {
   contact_id: string | null;
   channel: string;
   template_key: string;
+  subject?: string | null;
   body: string;
+  to_email?: string | null;
+  from_email?: string | null;
+  provider?: string | null;
+  provider_message_id?: string | null;
+  status?: string;
+  sent_at?: Date | null;
 }): Promise<OutreachAttempt> {
   const [row] = await db
     .insert(outreachAttemptsTable)
-    .values(input)
+    .values({
+      business_id: input.business_id,
+      contact_id: input.contact_id,
+      channel: input.channel,
+      template_key: input.template_key,
+      subject: input.subject ?? null,
+      body: input.body,
+      to_email: input.to_email ?? null,
+      from_email: input.from_email ?? null,
+      provider: input.provider ?? null,
+      provider_message_id: input.provider_message_id ?? null,
+      status: input.status ?? "drafted",
+      sent_at: input.sent_at ?? null,
+    })
     .returning();
   return row!;
+}
+
+export async function markOutreachReplied(
+  id: string,
+  replyText: string | null = null,
+): Promise<OutreachAttempt | null> {
+  const [row] = await db
+    .update(outreachAttemptsTable)
+    .set({
+      status: "replied",
+      reply_text: replyText,
+      reply_at: new Date(),
+    })
+    .where(eq(outreachAttemptsTable.id, id))
+    .returning();
+  return row ?? null;
+}
+
+export async function markOutreachOpenedByProviderId(
+  providerMessageId: string,
+): Promise<OutreachAttempt | null> {
+  const [row] = await db
+    .update(outreachAttemptsTable)
+    .set({
+      opens: sql`${outreachAttemptsTable.opens} + 1`,
+      last_opened_at: new Date(),
+      status: sql`CASE WHEN ${outreachAttemptsTable.status} IN ('sent','delivered') THEN 'opened' ELSE ${outreachAttemptsTable.status} END`,
+    })
+    .where(eq(outreachAttemptsTable.provider_message_id, providerMessageId))
+    .returning();
+  return row ?? null;
+}
+
+export async function markOutreachOpenedById(
+  id: string,
+): Promise<OutreachAttempt | null> {
+  const [row] = await db
+    .update(outreachAttemptsTable)
+    .set({
+      opens: sql`${outreachAttemptsTable.opens} + 1`,
+      last_opened_at: new Date(),
+      status: sql`CASE WHEN ${outreachAttemptsTable.status} IN ('sent','delivered') THEN 'opened' ELSE ${outreachAttemptsTable.status} END`,
+    })
+    .where(eq(outreachAttemptsTable.id, id))
+    .returning();
+  return row ?? null;
+}
+
+export async function markOutreachDeliveredById(
+  id: string,
+): Promise<OutreachAttempt | null> {
+  const [row] = await db
+    .update(outreachAttemptsTable)
+    .set({
+      status: sql`CASE WHEN ${outreachAttemptsTable.status} = 'sent' THEN 'delivered' ELSE ${outreachAttemptsTable.status} END`,
+    })
+    .where(eq(outreachAttemptsTable.id, id))
+    .returning();
+  return row ?? null;
+}
+
+export async function markOutreachBouncedById(
+  id: string,
+  reason: string,
+): Promise<OutreachAttempt | null> {
+  const [row] = await db
+    .update(outreachAttemptsTable)
+    .set({
+      status: "bounced",
+      bounced_at: new Date(),
+      bounce_reason: reason,
+    })
+    .where(eq(outreachAttemptsTable.id, id))
+    .returning();
+  if (row?.contact_id) {
+    await db
+      .update(contactsTable)
+      .set({ email_valid: false })
+      .where(eq(contactsTable.id, row.contact_id));
+  } else if (row?.to_email) {
+    // Mark every contact on this business whose email matches as invalid
+    await db
+      .update(contactsTable)
+      .set({ email_valid: false })
+      .where(
+        and(
+          eq(contactsTable.business_id, row.business_id),
+          eq(contactsTable.email, row.to_email),
+        ),
+      );
+  }
+  return row ?? null;
+}
+
+export async function getOutreachById(
+  id: string,
+): Promise<OutreachAttempt | null> {
+  const [row] = await db
+    .select()
+    .from(outreachAttemptsTable)
+    .where(eq(outreachAttemptsTable.id, id));
+  return row ?? null;
 }
 
 export async function listOutreach(businessId: string): Promise<OutreachAttempt[]> {

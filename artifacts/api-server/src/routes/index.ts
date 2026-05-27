@@ -5,6 +5,7 @@ import leadsRouter from "./leads";
 import adminRouter from "./admin";
 import authRouter from "./auth";
 import auditRouter from "./audit";
+import auditWebhooksRouter from "./audit-webhooks";
 
 const router: IRouter = Router();
 
@@ -29,6 +30,16 @@ router.use(leadsRouter);
  * GET /api/admin/{overview,feed,campaigns,landing-pages,sessions,sources}
  */
 router.use(adminRouter);
+
+/**
+ * Audit webhook + tracking endpoints (public, must be registered BEFORE
+ * the admin-gated auditRouter so the requireAdmin middleware doesn't catch
+ * the SendGrid POST or the tracking-pixel GET).
+ * POST /api/audit/webhooks/sendgrid/:secret
+ * GET  /api/audit/track/open/:outreachId.gif
+ * GET  /api/audit/email-config
+ */
+router.use(auditWebhooksRouter);
 
 /**
  * Audit & lead incubation routes (admin-only).
