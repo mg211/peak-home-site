@@ -32,6 +32,11 @@ const channels = [
   { id: 'more', label: '+ More', rect: { x: 20, y: 296, w: 140, h: 44 } as Rect, dim: true },
 ];
 
+const inboundSources = [
+  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 320, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
+  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 630, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
+];
+
 const quadPath = (
   a: { x: number; y: number },
   b: { x: number; y: number },
@@ -52,10 +57,11 @@ export function Scene6() {
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase(1), 900),   // joins
-      setTimeout(() => setPhase(2), 2100),  // channel bubbles + curves
-      setTimeout(() => setPhase(3), 3200),  // headline
-      setTimeout(() => setPhase(4), 3900),  // MVP badge
+      setTimeout(() => setPhase(1), 700),   // joins
+      setTimeout(() => setPhase(2), 1700),  // channel bubbles + curves
+      setTimeout(() => setPhase(3), 2700),  // inbound source bubbles (form/call)
+      setTimeout(() => setPhase(4), 3700),  // headline
+      setTimeout(() => setPhase(5), 4400),  // MVP badge
     ];
     return () => timers.forEach(t => clearTimeout(t));
   }, []);
@@ -113,6 +119,26 @@ export function Scene6() {
             </>
           )}
 
+          {phase >= 3 &&
+            inboundSources.map((src, i) => {
+              const from = edge(src.rect, 'top');
+              const to = edge(cards.leads, 'bottom', src.tAnchor);
+              return (
+                <motion.path
+                  key={src.id}
+                  d={quadPath(from, to, src.id === 'form' ? -0.25 : 0.25)}
+                  fill="none"
+                  stroke={src.color}
+                  strokeWidth={3.5}
+                  strokeDasharray="8 8"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0, opacity: 0 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: 0.6, ease: 'easeOut', delay: i * 0.2 }}
+                />
+              );
+            })}
+
           {phase >= 2 &&
             channels.map((ch, i) => {
               const from = edge(ch.rect, 'right');
@@ -139,6 +165,28 @@ export function Scene6() {
               );
             })}
         </svg>
+
+        {/* Inbound source bubbles (form + call) */}
+        {inboundSources.map((src, i) => (
+          <motion.div
+            key={src.id}
+            className="absolute font-mono text-xs font-bold flex items-center justify-center rounded-full shadow-sm bg-white border-2"
+            style={{
+              left: src.rect.x,
+              top: src.rect.y,
+              width: src.rect.w,
+              height: src.rect.h,
+              borderColor: src.color,
+              color: src.color,
+            }}
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={phase >= 3 ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.7 }}
+            transition={{ duration: 0.45, ease: 'backOut', delay: i * 0.18 }}
+          >
+            {src.id === 'call' ? '☎ ' : ''}
+            {src.label}
+          </motion.div>
+        ))}
 
         {/* Channel bubbles */}
         {channels.map((ch, i) => (
@@ -226,19 +274,21 @@ export function Scene6() {
       </div>
 
       <div className="w-full text-center relative z-20 mt-6">
-        {phase >= 3 && (
+        {phase >= 4 && (
           <motion.h2
             className="font-display font-black text-3xl uppercase tracking-tight text-text-primary"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55 }}
           >
-            Form <span className="text-gray-300 mx-2">→</span> Event{' '}
+            Form <span className="text-gray-300 mx-1">·</span>{' '}
+            <span className="text-red-600">Call</span>{' '}
+            <span className="text-gray-300 mx-2">→</span> Event{' '}
             <span className="text-gray-300 mx-2">→</span> Attribution{' '}
             <span className="text-gray-300 mx-2">→</span> Database
           </motion.h2>
         )}
-        {phase >= 4 && (
+        {phase >= 5 && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
