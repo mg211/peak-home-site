@@ -19,10 +19,12 @@
  *   utm_campaign — campaign name
  *   gclid        — Google Ads click id
  *   fbclid       — Facebook/Meta click id
+ *   visitor_id   — UUID identifying the returning visitor (links to tracking_sessions.visitor_id)
+ *   session_id   — UUID of the specific session that produced this lead (links to tracking_sessions.session_id)
  *   created_at   — server-side timestamp
  */
 
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -42,6 +44,8 @@ export const leadsTable = pgTable("leads", {
   lead_type: text("lead_type"),
   landing_page: text("landing_page"),
   device_type: text("device_type"),
+  visitor_id: uuid("visitor_id"),
+  session_id: uuid("session_id"),
   created_at: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

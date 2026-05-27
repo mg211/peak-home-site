@@ -169,6 +169,9 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     formData.name ||
     null;
 
+  const rawVisitorId = attribution?.visitor_id ?? (payload.visitor_id as string | undefined);
+  const rawSessionId = attribution?.session_id ?? (payload.session_id as string | undefined);
+
   const candidate = {
     name: name || null,
     phone: formData.phone || null,
@@ -184,6 +187,8 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     lead_type: "form_submit",
     landing_page: attribution?.landing_page ?? null,
     device_type: deviceTypeFromUserAgent(req.get("user-agent")),
+    visitor_id: rawVisitorId ? toUUID(rawVisitorId) : null,
+    session_id: rawSessionId ? toUUID(rawSessionId) : null,
   };
 
   const parsed = insertLeadSchema.safeParse(candidate);
@@ -277,6 +282,8 @@ router.post("/track-phone", async (req: Request, res: Response) => {
   // Emergency-tagged sources (anything containing "emergency") become a
   // distinct lead_type so we can break them out separately.
   const leadType = /emergency/i.test(source) ? "emergency_click" : "phone_click";
+  const rawVisitorIdPhone = attribution?.visitor_id ?? (payload.visitor_id as string | undefined);
+  const rawSessionIdPhone = attribution?.session_id ?? (payload.session_id as string | undefined);
   const candidate = {
     name: null,
     phone: (payload.phone_number as string) ?? null,
@@ -292,6 +299,8 @@ router.post("/track-phone", async (req: Request, res: Response) => {
     lead_type: leadType,
     landing_page: attribution?.landing_page ?? null,
     device_type: deviceTypeFromUserAgent(req.get("user-agent")),
+    visitor_id: rawVisitorIdPhone ? toUUID(rawVisitorIdPhone) : null,
+    session_id: rawSessionIdPhone ? toUUID(rawSessionIdPhone) : null,
   };
   const parsed = insertLeadSchema.safeParse(candidate);
   if (parsed.success) {

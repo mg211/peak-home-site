@@ -27,6 +27,9 @@ interface Lead {
   utm_campaign: string | null;
   gclid: string | null;
   fbclid: string | null;
+  landing_page: string | null;
+  visitor_id: string | null;
+  session_id: string | null;
   created_at: string;
 }
 
@@ -205,12 +208,12 @@ export default function AdminLeads() {
                       <th className="px-4 py-3 font-semibold">Phone</th>
                       <th className="px-4 py-3 font-semibold">Email</th>
                       <th className="px-4 py-3 font-semibold">Service</th>
-                      <th className="px-4 py-3 font-semibold">Page</th>
+                      <th className="px-4 py-3 font-semibold">Landing Page</th>
                       <th className="px-4 py-3 font-semibold">Source</th>
                       <th className="px-4 py-3 font-semibold">Medium</th>
                       <th className="px-4 py-3 font-semibold">Campaign</th>
-                      <th className="px-4 py-3 font-semibold">gclid</th>
-                      <th className="px-4 py-3 font-semibold">fbclid</th>
+                      <th className="px-4 py-3 font-semibold">Visitor ID</th>
+                      <th className="px-4 py-3 font-semibold">Session ID</th>
                       <th className="px-4 py-3 font-semibold">Message</th>
                     </tr>
                   </thead>
@@ -248,7 +251,7 @@ export default function AdminLeads() {
                           )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-muted-foreground text-xs">
-                          <Cell value={lead.page_url} />
+                          <Cell value={lead.landing_page ?? lead.page_url} />
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <Cell value={lead.utm_source} />
@@ -260,10 +263,22 @@ export default function AdminLeads() {
                           <Cell value={lead.utm_campaign} />
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-xs font-mono">
-                          <Cell value={lead.gclid} />
+                          {lead.visitor_id ? (
+                            <span title={lead.visitor_id} className="text-muted-foreground">
+                              {lead.visitor_id.slice(0, 8)}…
+                            </span>
+                          ) : (
+                            <Cell value={null} />
+                          )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-xs font-mono">
-                          <Cell value={lead.fbclid} />
+                          {lead.session_id ? (
+                            <span title={lead.session_id} className="text-muted-foreground">
+                              {lead.session_id.slice(0, 8)}…
+                            </span>
+                          ) : (
+                            <Cell value={null} />
+                          )}
                         </td>
                         <td className="px-4 py-3 max-w-xs">
                           {lead.message ? (
