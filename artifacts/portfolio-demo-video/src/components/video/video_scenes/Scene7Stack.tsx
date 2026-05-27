@@ -57,11 +57,11 @@ export function Scene7Stack() {
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase(1), 400),   // headline
-      setTimeout(() => setPhase(2), 900),   // subhead
-      setTimeout(() => setPhase(3), 1400),  // blocks reveal in sequence (driven by index delay)
-      setTimeout(() => setPhase(4), 3200),  // arrows fill
-      setTimeout(() => setPhase(5), 4200),  // captions
+      setTimeout(() => setPhase(1), 300),   // blocks reveal (staggered L-to-R)
+      setTimeout(() => setPhase(2), 1800),  // captions fade in under each block
+      setTimeout(() => setPhase(3), 2700),  // arrows fill between blocks
+      setTimeout(() => setPhase(4), 3700),  // headline settles in
+      setTimeout(() => setPhase(5), 4300),  // subhead + footnote
     ];
     return () => timers.forEach(t => clearTimeout(t));
   }, []);
@@ -71,9 +71,9 @@ export function Scene7Stack() {
       className="absolute inset-0 flex flex-col items-center justify-center gap-10 bg-white px-16 py-20"
       {...sceneTransitions.fadeBlur}
     >
-      {/* Headline + subhead */}
-      <div className="w-full max-w-[960px] text-center relative z-20">
-        {phase >= 1 && (
+      {/* Headline + subhead (settles in last) */}
+      <div className="w-full max-w-[920px] text-center relative z-20 min-h-[100px]">
+        {phase >= 4 && (
           <motion.h2
             className="font-display font-black text-[34px] leading-tight uppercase tracking-tight text-text-primary"
             initial={{ opacity: 0, y: 16 }}
@@ -84,7 +84,7 @@ export function Scene7Stack() {
             <span className="text-primary">end to end</span>
           </motion.h2>
         )}
-        {phase >= 2 && (
+        {phase >= 5 && (
           <motion.p
             className="mt-3 text-gray-500 text-base font-mono tracking-tight"
             initial={{ opacity: 0, y: 8 }}
@@ -96,18 +96,19 @@ export function Scene7Stack() {
         )}
       </div>
 
-      {/* Stack row */}
-      <div className="w-full flex items-stretch justify-center gap-4 relative z-10">
+      {/* Stack row — sized to fit inside px-16 (952px usable):
+          4*180 blocks + 3*48 arrows + 3*8 gaps = 888px */}
+      <div className="flex items-stretch justify-center gap-2 relative z-10">
         {BLOCKS.map((b, i) => (
           <div key={b.id} className="flex items-stretch">
             {/* Block + caption */}
-            <div className="flex flex-col items-center w-[200px]">
+            <div className="flex flex-col items-center w-[180px]">
               <motion.div
-                className="w-[200px] h-[160px] rounded-2xl border-2 shadow-md flex flex-col items-center justify-center"
+                className="w-[180px] h-[150px] rounded-2xl border-2 shadow-md flex flex-col items-center justify-center"
                 style={{ backgroundColor: b.bg, borderColor: b.ring }}
                 initial={{ opacity: 0, scale: 0.7, y: 20 }}
                 animate={
-                  phase >= 3
+                  phase >= 1
                     ? { opacity: 1, scale: 1, y: 0 }
                     : { opacity: 0, scale: 0.7, y: 20 }
                 }
@@ -115,17 +116,17 @@ export function Scene7Stack() {
                   type: 'spring',
                   stiffness: 320,
                   damping: 22,
-                  delay: i * 0.35,
+                  delay: i * 0.32,
                 }}
               >
                 <div
-                  className="font-display font-black text-[44px] leading-none"
+                  className="font-display font-black text-[40px] leading-none"
                   style={{ color: b.fg }}
                 >
                   {b.glyph}
                 </div>
                 <div
-                  className="mt-2 font-display font-black text-[22px] uppercase tracking-tight"
+                  className="mt-2 font-display font-black text-[20px] uppercase tracking-tight"
                   style={{ color: b.fg }}
                 >
                   {b.name}
@@ -133,9 +134,9 @@ export function Scene7Stack() {
               </motion.div>
 
               <motion.p
-                className="mt-4 text-[13px] leading-snug text-gray-600 text-center px-1 max-w-[200px]"
+                className="mt-3 text-[13px] leading-snug text-gray-600 text-center px-1 max-w-[180px]"
                 initial={{ opacity: 0, y: 6 }}
-                animate={phase >= 5 ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+                animate={phase >= 2 ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
                 transition={{ duration: 0.4, delay: i * 0.12 }}
               >
                 {b.caption}
@@ -144,12 +145,12 @@ export function Scene7Stack() {
 
             {/* Arrow between blocks (not after the last one) */}
             {i < BLOCKS.length - 1 && (
-              <div className="flex items-start justify-center w-[60px] pt-[68px]">
-                <svg width="60" height="24" viewBox="0 0 60 24">
+              <div className="flex items-start justify-center w-[48px] pt-[65px]">
+                <svg width="48" height="24" viewBox="0 0 48 24">
                   <motion.line
                     x1="2"
                     y1="12"
-                    x2="46"
+                    x2="34"
                     y2="12"
                     stroke="#94A3B8"
                     strokeWidth="3"
@@ -157,23 +158,23 @@ export function Scene7Stack() {
                     strokeDasharray="6 6"
                     initial={{ pathLength: 0, opacity: 0 }}
                     animate={
-                      phase >= 4
+                      phase >= 3
                         ? { pathLength: 1, opacity: 1 }
                         : { pathLength: 0, opacity: 0 }
                     }
                     transition={{ duration: 0.45, delay: i * 0.18, ease: 'easeOut' }}
                   />
                   <motion.polygon
-                    points="46,4 58,12 46,20"
+                    points="34,4 46,12 34,20"
                     fill="#94A3B8"
                     initial={{ opacity: 0, scale: 0.6 }}
                     animate={
-                      phase >= 4
+                      phase >= 3
                         ? { opacity: 1, scale: 1 }
                         : { opacity: 0, scale: 0.6 }
                     }
                     transition={{ duration: 0.3, delay: i * 0.18 + 0.4 }}
-                    style={{ transformOrigin: '52px 12px' }}
+                    style={{ transformOrigin: '40px 12px' }}
                   />
                 </svg>
               </div>
@@ -182,19 +183,19 @@ export function Scene7Stack() {
         ))}
       </div>
 
-      {/* Bottom footnote — appears with captions */}
-      {phase >= 5 && (
-        <motion.div
-          className="text-center"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.6 }}
-        >
-          <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-gray-400">
+      {/* Bottom footnote — appears with subhead */}
+      <div className="text-center min-h-[20px]">
+        {phase >= 5 && (
+          <motion.p
+            className="font-mono text-[12px] uppercase tracking-[0.18em] text-gray-400"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.5 }}
+          >
             From visitor to revenue &mdash; one source of truth
-          </p>
-        </motion.div>
-      )}
+          </motion.p>
+        )}
+      </div>
 
       <TechCallout
         position="bottom-right"
