@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@workspace/replit-auth-web";
 import PageMeta from "@/components/PageMeta";
 
 /**
@@ -8,9 +9,9 @@ import PageMeta from "@/components/PageMeta";
  * Read-only table view of every lead submitted through any form on the site.
  * Loads data from GET /api/admin/leads, newest first.
  *
- * ⚠️  No authentication yet — gated only by URL obscurity. The page is
- * marked noindex so search engines won't surface it. Adding real auth
- * (Replit Auth or shared admin token) is a planned follow-up.
+ * Gated behind Replit Auth. Unauthenticated visitors see a login prompt;
+ * the `GET /api/admin/leads` endpoint also returns 401 if the session is
+ * missing. The page is marked noindex so search engines won't surface it.
  */
 
 interface Lead {
@@ -50,16 +51,21 @@ function Cell({ value }: { value: string | null }) {
 }
 
 export default function AdminLeads() {
+  const { isAuthenticated, isLoading: authLoading, login, logout, user } =
+    useAuth();
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     let cancelled = false;
     async function load() {
       try {
         setLoading(true);
-        const res = await fetch("/api/admin/leads");
+        const res = await fetch("/api/admin/leads", {
+          credentials: "include",
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as { leads: Lead[]; count: number };
         if (!cancelled) {
@@ -78,7 +84,56 @@ export default function AdminLeads() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAuthenticated]);
+
+  if (authLoading) {
+    return (
+      <>
+        <PageMeta
+          title="Admin · Leads · Rapid Response HVAC"
+          description="Internal lead dashboard"
+          noindex
+        />
+        <section className="py-12 bg-background min-h-screen">
+          <div className="container mx-auto">
+            <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
+              Checking sign-in…
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <PageMeta
+          title="Admin · Sign in · Rapid Response HVAC"
+          description="Sign in to view leads"
+          noindex
+        />
+        <section className="py-24 bg-background min-h-screen">
+          <div className="container mx-auto max-w-md">
+            <div className="rounded-xl border border-border bg-card p-8 text-center shadow-lg">
+              <h1 className="font-barlow text-3xl font-black uppercase tracking-tight">
+                Admin sign-in required
+              </h1>
+              <p className="text-muted-foreground mt-3 text-sm">
+                You need to sign in to view the leads dashboard.
+              </p>
+              <button
+                onClick={login}
+                className="mt-6 inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-5 py-2.5 font-semibold hover:opacity-90 transition-opacity"
+              >
+                Log in
+              </button>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -89,6 +144,17 @@ export default function AdminLeads() {
       />
       <section className="py-12 bg-background min-h-screen">
         <div className="container mx-auto">
+          <div className="flex justify-end mb-4">
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              {user?.email && <span>Signed in as {user.email}</span>}
+              <button
+                onClick={logout}
+                className="px-3 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+              >
+                Log out
+              </button>
+            </div>
+          </div>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
             <div>
               <h1 className="font-barlow text-4xl md:text-5xl font-black uppercase tracking-tight">

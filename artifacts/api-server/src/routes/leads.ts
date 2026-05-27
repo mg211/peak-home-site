@@ -6,9 +6,8 @@
  *
  * Powers the `/admin/leads` dashboard on the marketing site.
  *
- * ⚠️  No authentication yet. The dashboard is gated only by obscurity of
- * the URL. Adding auth (Replit Auth or a shared admin token) is a planned
- * follow-up — see proposed follow-up tasks.
+ * Requires an authenticated session. Unauthenticated requests get a 401
+ * so the dashboard can redirect to the login flow.
  */
 
 import { Router, type IRouter, type Request, type Response } from "express";
@@ -17,7 +16,12 @@ import { getAllLeads } from "../database/leads-repo";
 
 const router: IRouter = Router();
 
-router.get("/admin/leads", async (_req: Request, res: Response) => {
+router.get("/admin/leads", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
   try {
     const leads = await getAllLeads();
     res.json({ count: leads.length, leads });
