@@ -85,7 +85,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-radial-[circle_at_center,transparent_0%,hsl(var(--background))_100%] z-10" />
         </div>
 
-        <div className="container relative z-20">
+        <div className="container mx-auto relative z-20">
           <div className="max-w-3xl mx-auto text-center">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -155,7 +155,8 @@ export default function Home() {
       </section>
 
       {/* Trust Badges Row */}
-      <section className="bg-card border-y border-border/50 py-8 relative z-30 -mt-10 mx-4 md:mx-auto md:container rounded-lg shadow-xl">
+      <section className="bg-card border-y border-border/50 py-8 relative z-30 -mt-10 mx-4 rounded-lg shadow-xl">
+        <div className="container mx-auto">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 text-center px-4 md:px-0">
           <div className="flex flex-col items-center justify-center gap-2 px-2">
             <Clock className="h-8 w-8 text-primary" />
@@ -177,6 +178,7 @@ export default function Home() {
             <CreditCard className="h-8 w-8 text-primary" />
             <span className="text-sm font-semibold">Financing<br/>Available</span>
           </div>
+        </div>
         </div>
       </section>
 
@@ -290,7 +292,7 @@ export default function Home() {
       </section>
 
       {/* Testimonials */}
-      <section className="py-24 container bg-background">
+      <section className="py-24 container mx-auto px-4 bg-background">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
