@@ -9,6 +9,12 @@
  *
  * Allowlist is set via the ADMIN_EMAILS env var (comma-separated, lowercase
  * compared). Empty/unset = nobody allowed (fail closed).
+ *
+ * SEED_ADMIN_KEY bypass:
+ *   When the SEED_ADMIN_KEY env var is set, requests that include the header
+ *   "x-seed-key: <value>" matching that secret skip the normal auth check.
+ *   This is intentionally narrow — only for the seed/test script and never
+ *   set in production deployments.
  */
 
 import type { Request, Response, NextFunction } from "express";
@@ -35,6 +41,13 @@ export function requireAdmin(
   res: Response,
   next: NextFunction,
 ): void {
+  const seedKey = process.env["SEED_ADMIN_KEY"];
+  if (seedKey && req.headers["x-seed-key"] === seedKey) {
+    logger.info({ path: req.path }, "Admin access granted via seed key");
+    next();
+    return;
+  }
+
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return;
