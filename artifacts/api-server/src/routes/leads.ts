@@ -11,6 +11,7 @@
  */
 
 import { Router, type IRouter, type Request, type Response } from "express";
+import type { AuthUser } from "@workspace/api-zod";
 import { logger } from "../lib/logger";
 import { getAllLeads } from "../database/leads-repo";
 
@@ -43,9 +44,10 @@ router.get("/admin/leads", async (req: Request, res: Response) => {
     return;
   }
 
-  if (!isAllowedAdmin(req.user.email)) {
+  const user = req.user as AuthUser;
+  if (!isAllowedAdmin(user.email)) {
     logger.warn(
-      { user_id: req.user.id, email: req.user.email },
+      { user_id: user.id, email: user.email },
       "Admin access denied — email not on ADMIN_EMAILS allowlist",
     );
     res.status(403).json({ error: "Forbidden" });

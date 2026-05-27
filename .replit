@@ -39,3 +39,4 @@ channel = "stable-25_05"
 
 [userenv.shared]
 NOTION_LEADS_DATABASE_ID = "36d5b83b-93a4-81c2-901c-dc8c94ead964"
+ADMIN_EMAILS = "mgib254@wgu.edu"
