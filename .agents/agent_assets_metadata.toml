@@ -1,5 +1,4 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "jQHIAeXPk9XoqDcURT8eg"
@@ -54,3 +53,9 @@ id = "1q2VTh0Qq0O6vcHVL05AT"
 uri = "file://artifacts/hvac-website/public/images/team-tamara.png"
 type = "image"
 title = "Tamara S. Customer Service"
+
+[[outputs]]
+id = "AL3Vu8lQqyJfrMtLJkh1J"
+uri = "file://exports/rapid-response-portfolio-blog.docx"
+type = "word_document"
+title = "Rapid Response Portfolio Blog Post"
