@@ -147,8 +147,11 @@ export async function getSessionCountByNormalizedSource(): Promise<
  */
 export async function getSessionsByCampaignName(
   campaign: string,
-  options: { from?: Date; to?: Date } = {},
-): Promise<Array<TrackingSession & { lead_count: number }>> {
+  options: { from?: Date; to?: Date; limit?: number; offset?: number } = {},
+): Promise<{
+  items: Array<TrackingSession & { lead_count: number }>;
+  total: number;
+}> {
   const conditions: SQL[] = [
     campaign === "(none)"
       ? isNull(trackingSessionsTable.utm_campaign)
@@ -162,31 +165,44 @@ export async function getSessionsByCampaignName(
   }
   const condition = conditions.length === 1 ? conditions[0] : and(...conditions);
 
-  return db
-    .select({
-      id: trackingSessionsTable.id,
-      session_id: trackingSessionsTable.session_id,
-      visitor_id: trackingSessionsTable.visitor_id,
-      landing_page: trackingSessionsTable.landing_page,
-      referrer: trackingSessionsTable.referrer,
-      utm_source: trackingSessionsTable.utm_source,
-      utm_medium: trackingSessionsTable.utm_medium,
-      utm_campaign: trackingSessionsTable.utm_campaign,
-      gclid: trackingSessionsTable.gclid,
-      fbclid: trackingSessionsTable.fbclid,
-      normalized_source: trackingSessionsTable.normalized_source,
-      user_agent: trackingSessionsTable.user_agent,
-      device_type: trackingSessionsTable.device_type,
-      browser: trackingSessionsTable.browser,
-      ip_address: trackingSessionsTable.ip_address,
-      created_at: trackingSessionsTable.created_at,
-      lead_count: sql<number>`(
-        SELECT count(*)::int
-        FROM ${leadsTable} l
-        WHERE l.visitor_id = ${trackingSessionsTable.visitor_id}
-      )`,
-    })
-    .from(trackingSessionsTable)
-    .where(condition)
-    .orderBy(desc(trackingSessionsTable.created_at));
+  const limit = options.limit ?? 50;
+  const offset = options.offset ?? 0;
+
+  const [items, [countRow]] = await Promise.all([
+    db
+      .select({
+        id: trackingSessionsTable.id,
+        session_id: trackingSessionsTable.session_id,
+        visitor_id: trackingSessionsTable.visitor_id,
+        landing_page: trackingSessionsTable.landing_page,
+        referrer: trackingSessionsTable.referrer,
+        utm_source: trackingSessionsTable.utm_source,
+        utm_medium: trackingSessionsTable.utm_medium,
+        utm_campaign: trackingSessionsTable.utm_campaign,
+        gclid: trackingSessionsTable.gclid,
+        fbclid: trackingSessionsTable.fbclid,
+        normalized_source: trackingSessionsTable.normalized_source,
+        user_agent: trackingSessionsTable.user_agent,
+        device_type: trackingSessionsTable.device_type,
+        browser: trackingSessionsTable.browser,
+        ip_address: trackingSessionsTable.ip_address,
+        created_at: trackingSessionsTable.created_at,
+        lead_count: sql<number>`(
+          SELECT count(*)::int
+          FROM ${leadsTable} l
+          WHERE l.visitor_id = ${trackingSessionsTable.visitor_id}
+        )`,
+      })
+      .from(trackingSessionsTable)
+      .where(condition)
+      .orderBy(desc(trackingSessionsTable.created_at))
+      .limit(limit)
+      .offset(offset),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(trackingSessionsTable)
+      .where(condition),
+  ]);
+
+  return { items, total: countRow?.count ?? 0 };
 }

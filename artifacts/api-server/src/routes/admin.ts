@@ -209,8 +209,20 @@ router.get("/admin/sessions", async (req: Request, res: Response) => {
           .json({ error: "Invalid 'from' or 'to' date (expected ISO string)" });
         return;
       }
-      const items = await getSessionsByCampaignName(campaign, { from, to });
-      res.json({ items });
+      const parseInt32 = (v: unknown): number | undefined => {
+        if (typeof v !== "string" || v.length === 0) return undefined;
+        const n = parseInt(v, 10);
+        return isNaN(n) || n < 0 ? undefined : n;
+      };
+      const limit = parseInt32(req.query.limit) ?? 50;
+      const offset = parseInt32(req.query.offset) ?? 0;
+      const { items, total } = await getSessionsByCampaignName(campaign, {
+        from,
+        to,
+        limit,
+        offset,
+      });
+      res.json({ items, total });
     } else {
       const items = await getRecentSessions(50);
       res.json({ items });

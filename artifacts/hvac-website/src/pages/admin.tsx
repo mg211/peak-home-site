@@ -370,13 +370,20 @@ export default function Admin() {
   const [error, setError] = useState<string | null>(null);
   const [expandedCampaign, setExpandedCampaign] = useState<string | null>(null);
   const [campaignSessions, setCampaignSessions] = useState<
-    Record<string, CampaignSessionRow[] | "loading" | "error">
+    Record<
+      string,
+      | { status: "loading" }
+      | { status: "error" }
+      | { status: "loaded"; items: CampaignSessionRow[]; total: number; loadingMore?: boolean }
+    >
   >({});
   const [sessionFromDate, setSessionFromDate] = useState<string>("");
   const [sessionToDate, setSessionToDate] = useState<string>("");
 
+  const SESSIONS_PAGE_SIZE = 50;
+
   const buildSessionsUrl = useCallback(
-    (campaign: string) => {
+    (campaign: string, offset = 0) => {
       const params = new URLSearchParams({ utm_campaign: campaign });
       if (sessionFromDate) {
         params.set("from", new Date(sessionFromDate).toISOString());
@@ -387,6 +394,8 @@ export default function Admin() {
         to.setHours(23, 59, 59, 999);
         params.set("to", to.toISOString());
       }
+      params.set("limit", String(SESSIONS_PAGE_SIZE));
+      if (offset > 0) params.set("offset", String(offset));
       return `/api/admin/sessions?${params.toString()}`;
     },
     [sessionFromDate, sessionToDate],
@@ -394,17 +403,56 @@ export default function Admin() {
 
   const loadCampaignSessions = useCallback(
     async (campaign: string) => {
-      setCampaignSessions((prev) => ({ ...prev, [campaign]: "loading" }));
+      setCampaignSessions((prev) => ({ ...prev, [campaign]: { status: "loading" } }));
       try {
-        const result = await fetchJson<{ items: CampaignSessionRow[] }>(
-          buildSessionsUrl(campaign),
+        const result = await fetchJson<{ items: CampaignSessionRow[]; total: number }>(
+          buildSessionsUrl(campaign, 0),
         );
-        setCampaignSessions((prev) => ({ ...prev, [campaign]: result.items }));
+        setCampaignSessions((prev) => ({
+          ...prev,
+          [campaign]: { status: "loaded", items: result.items, total: result.total },
+        }));
       } catch {
-        setCampaignSessions((prev) => ({ ...prev, [campaign]: "error" }));
+        setCampaignSessions((prev) => ({ ...prev, [campaign]: { status: "error" } }));
       }
     },
     [buildSessionsUrl],
+  );
+
+  const loadMoreCampaignSessions = useCallback(
+    async (campaign: string) => {
+      const current = campaignSessions[campaign];
+      if (!current || current.status !== "loaded" || current.loadingMore) return;
+      setCampaignSessions((prev) => {
+        const c = prev[campaign];
+        if (!c || c.status !== "loaded") return prev;
+        return { ...prev, [campaign]: { ...c, loadingMore: true } };
+      });
+      try {
+        const result = await fetchJson<{ items: CampaignSessionRow[]; total: number }>(
+          buildSessionsUrl(campaign, current.items.length),
+        );
+        setCampaignSessions((prev) => {
+          const c = prev[campaign];
+          if (!c || c.status !== "loaded") return prev;
+          return {
+            ...prev,
+            [campaign]: {
+              status: "loaded",
+              items: [...c.items, ...result.items],
+              total: result.total,
+            },
+          };
+        });
+      } catch {
+        setCampaignSessions((prev) => {
+          const c = prev[campaign];
+          if (!c || c.status !== "loaded") return prev;
+          return { ...prev, [campaign]: { ...c, loadingMore: false } };
+        });
+      }
+    },
+    [buildSessionsUrl, campaignSessions],
   );
 
   async function toggleCampaign(campaign: string) {
@@ -413,7 +461,7 @@ export default function Admin() {
       return;
     }
     setExpandedCampaign(campaign);
-    if (Array.isArray(campaignSessions[campaign])) return;
+    if (campaignSessions[campaign]?.status === "loaded") return;
     await loadCampaignSessions(campaign);
   }
 
@@ -684,17 +732,18 @@ export default function Admin() {
                         {isOpen && (
                           <tr key={`${row.campaign}-sessions`}>
                             <td colSpan={6} className="p-0 bg-muted/20">
-                              {rowSessions === "loading" && (
+                              {rowSessions?.status === "loading" && (
                                 <p className="px-8 py-3 text-xs text-muted-foreground">Loading sessions…</p>
                               )}
-                              {rowSessions === "error" && (
+                              {rowSessions?.status === "error" && (
                                 <p className="px-8 py-3 text-xs text-red-400">Failed to load sessions.</p>
                               )}
-                              {Array.isArray(rowSessions) && (
+                              {rowSessions?.status === "loaded" && (
                                 <div className="flex flex-wrap items-center gap-3 px-8 py-2 text-xs text-muted-foreground bg-muted/30 border-b border-border/50">
                                   <span className="font-semibold">
-                                    {rowSessions.length} session{rowSessions.length === 1 ? "" : "s"}
-                                    {(sessionFromDate || sessionToDate) ? " in range" : " loaded"}
+                                    {rowSessions.total > rowSessions.items.length
+                                      ? `Showing ${rowSessions.items.length} of ${rowSessions.total} sessions`
+                                      : `${rowSessions.items.length} session${rowSessions.items.length === 1 ? "" : "s"}${(sessionFromDate || sessionToDate) ? " in range" : " loaded"}`}
                                   </span>
                                   <label className="flex items-center gap-1">
                                     From
@@ -728,30 +777,44 @@ export default function Admin() {
                                   )}
                                 </div>
                               )}
-                              {Array.isArray(rowSessions) && rowSessions.length === 0 && (
+                              {rowSessions?.status === "loaded" && rowSessions.items.length === 0 && (
                                 <p className="px-8 py-3 text-xs text-muted-foreground">No sessions recorded for this campaign.</p>
                               )}
-                              {Array.isArray(rowSessions) && rowSessions.length > 0 && (
-                                <table className="w-full text-xs">
-                                  <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                                    <tr>
-                                      <th className="pl-8 pr-4 py-2">Timestamp</th>
-                                      <th className="px-4 py-2">Landing Page</th>
-                                      <th className="px-4 py-2">Device</th>
-                                      <th className="px-4 py-2 text-right">Leads</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-border/50">
-                                    {rowSessions.map((s) => (
-                                      <tr key={s.session_id} className="hover:bg-muted/30">
-                                        <td className="pl-8 pr-4 py-1.5 text-muted-foreground whitespace-nowrap">{fmtDate(s.created_at)}</td>
-                                        <td className="px-4 py-1.5 max-w-[200px] truncate" title={s.landing_page ?? "—"}>{s.landing_page ?? "—"}</td>
-                                        <td className="px-4 py-1.5 text-muted-foreground capitalize">{s.device_type ?? "—"}</td>
-                                        <td className="px-4 py-1.5 text-right font-semibold">{s.lead_count}</td>
+                              {rowSessions?.status === "loaded" && rowSessions.items.length > 0 && (
+                                <>
+                                  <table className="w-full text-xs">
+                                    <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                                      <tr>
+                                        <th className="pl-8 pr-4 py-2">Timestamp</th>
+                                        <th className="px-4 py-2">Landing Page</th>
+                                        <th className="px-4 py-2">Device</th>
+                                        <th className="px-4 py-2 text-right">Leads</th>
                                       </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
+                                    </thead>
+                                    <tbody className="divide-y divide-border/50">
+                                      {rowSessions.items.map((s) => (
+                                        <tr key={s.session_id} className="hover:bg-muted/30">
+                                          <td className="pl-8 pr-4 py-1.5 text-muted-foreground whitespace-nowrap">{fmtDate(s.created_at)}</td>
+                                          <td className="px-4 py-1.5 max-w-[200px] truncate" title={s.landing_page ?? "—"}>{s.landing_page ?? "—"}</td>
+                                          <td className="px-4 py-1.5 text-muted-foreground capitalize">{s.device_type ?? "—"}</td>
+                                          <td className="px-4 py-1.5 text-right font-semibold">{s.lead_count}</td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                  {rowSessions.items.length < rowSessions.total && (
+                                    <div className="flex justify-center px-8 py-3 bg-muted/20">
+                                      <button
+                                        type="button"
+                                        onClick={() => void loadMoreCampaignSessions(row.campaign)}
+                                        disabled={rowSessions.loadingMore}
+                                        className="text-xs px-3 py-1.5 rounded border border-border bg-background hover:bg-muted disabled:opacity-50"
+                                      >
+                                        {rowSessions.loadingMore ? "Loading…" : "Load more"}
+                                      </button>
+                                    </div>
+                                  )}
+                                </>
                               )}
                             </td>
                           </tr>
