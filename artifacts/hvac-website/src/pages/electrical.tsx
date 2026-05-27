@@ -131,6 +131,7 @@ export default function Electrical() {
               className="service-request-form space-y-4"
               data-event="generate_lead"
               onSubmit={(e) => {
+                /* Hidden attribution fields are rendered below for GTM Form Variable capture */
                 e.preventDefault();
                 const formEl = e.currentTarget;
                 const attribution = getAttributionForForm();
@@ -148,6 +149,10 @@ export default function Electrical() {
                 (e.currentTarget as HTMLFormElement).reset();
               }}
             >
+              {/* Attribution hidden fields — GTM Form Variable reads these by input name */}
+              {Object.entries(getAttributionForForm()).map(([key, value]) => (
+                <input key={key} type="hidden" name={key} value={value} />
+              ))}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium" htmlFor="elec-first-name">First Name</label>

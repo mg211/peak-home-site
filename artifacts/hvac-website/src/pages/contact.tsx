@@ -36,7 +36,7 @@ import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocation } from "wouter";
-import { trackFormSubmit, trackLeadGenerate, trackPhoneClick } from "@/tracking/events";
+import { trackFormSubmit, postLeadToServer, trackPhoneClick } from "@/tracking/events";
 import { getAttributionForForm } from "@/tracking/attribution";
 
 const formSchema = z.object({
@@ -66,15 +66,18 @@ export default function Contact() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    // ── Step 1: GTM / GA4 client-side tracking ────────────────────────────
-    // Fires "form_submit" + "generate_lead" to the GTM dataLayer.
-    // GTM tags for GA4 Event and Google Ads Conversion will pick these up.
+    // ── Step 1: Fire form_submit event (for form funnel analytics only) ───
+    // This fires "form_submit" to the GTM dataLayer — NOT "generate_lead".
+    // "generate_lead" is exclusively fired on /thank-you (destination-based).
+    // This avoids double-counting the conversion in GA4 and Google Ads.
     trackFormSubmit("contact_full");
 
-    // Get attribution data to attach to the lead payload
+    // ── Step 2: POST lead data to the backend server-side ────────────────
+    // postLeadToServer() sends the lead + attribution to /api/track-lead
+    // WITHOUT pushing "generate_lead" to the dataLayer. The /thank-you page
+    // is the sole authoritative "generate_lead" trigger for GA4.
     const attribution = getAttributionForForm();
-
-    trackLeadGenerate({
+    postLeadToServer({
       name: values.name,
       email: values.email,
       phone: values.phone,
@@ -82,14 +85,12 @@ export default function Contact() {
       serviceNeeded: values.serviceNeeded,
       message: values.message ?? "",
       form_location: "contact_full",
-      // Spread attribution into the lead payload for server-side enrichment
       ...attribution,
     });
 
-    // ── Step 2: Redirect to /thank-you ───────────────────────────────────
-    // The /thank-you page is the GA4 destination conversion trigger.
+    // ── Step 3: Redirect to /thank-you ───────────────────────────────────
+    // This page load fires "generate_lead" on mount (see thank-you.tsx).
     // GTM Trigger: Page View → Page Path CONTAINS "/thank-you"
-    // GA4: This page load = one confirmed lead conversion.
     form.reset();
     navigate("/thank-you");
   }
@@ -207,6 +208,20 @@ export default function Contact() {
                     data-event="generate_lead"
                     onSubmit={form.handleSubmit(onSubmit)}
                   >
+                    {/*
+                      ─── ATTRIBUTION HIDDEN FIELDS ─────────────────────────
+                      These fields are injected into the form DOM so GTM's
+                      built-in Form Variable ({{Form Field}}) can read them,
+                      and so attribution survives a full HTML form POST if the
+                      JavaScript tracking layer fails.
+
+                      GTM setup: Form Trigger → read {{Form Field}} with the
+                      input name (e.g. "utm_source") as the variable key.
+                      ──────────────────────────────────────────────────────
+                    */}
+                    {Object.entries(getAttributionForForm()).map(([key, value]) => (
+                      <input key={key} type="hidden" name={key} value={value} />
+                    ))}
                     <div className="grid md:grid-cols-2 gap-6">
                       <FormField
                         control={form.control}

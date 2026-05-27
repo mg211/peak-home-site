@@ -114,14 +114,14 @@ export function trackPhoneClick(source: string = "unknown"): void {
     event: "phone_click",
     event_category: "contact",
     event_label: source,
-    phone_number: "7705550199",
+    phone_number: "+14045803535",
   });
 
   // 2. Forward to backend for server-side logging + GA4 MP
   void forwardToServer("/track-phone", {
     event_name: "phone_click",
     source,
-    phone_number: "7705550199",
+    phone_number: "+14045803535",
   });
 }
 
@@ -130,24 +130,57 @@ export function trackPhoneClick(source: string = "unknown"): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Track a qualified lead — typically fired after a form submission.
+ * Estimated lead value for a contractor.
+ * In production this would vary by service type
+ * (AC replacement ~$4,000 vs. outlet repair ~$200).
+ */
+const ESTIMATED_LEAD_VALUE = 150;
+
+/**
+ * POST lead form data to the backend for server-side storage and
+ * GA4 Measurement Protocol forwarding — WITHOUT pushing a client-side
+ * "generate_lead" event to the GTM dataLayer.
+ *
+ * USE THIS for forms that redirect to /thank-you immediately after submit.
+ * The /thank-you page is the authoritative "generate_lead" destination trigger
+ * for GA4 and Google Ads — firing generate_lead here too would double-count.
+ *
+ * ─── CONVERSION COUNTING STRATEGY ──────────────────────────────────────────
+ * One lead = one generate_lead event. We use destination-based tracking:
+ *   1. Form submits → fires "form_submit" (for form funnel analytics only)
+ *   2. User lands on /thank-you → fires "generate_lead" (the conversion)
+ *
+ * GTM trigger for "generate_lead": Page View → Page Path CONTAINS "/thank-you"
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * @param formData - The submitted form fields including attribution data
+ */
+export function postLeadToServer(
+  formData: Record<string, string>
+): void {
+  void forwardToServer("/track-lead", {
+    event_name: "generate_lead",
+    form_data: formData,
+    value: ESTIMATED_LEAD_VALUE,
+    currency: "USD",
+  });
+}
+
+/**
+ * Track a qualified lead from a quick form (HVAC/Electrical page) that does NOT
+ * redirect to /thank-you. Fires both the GTM dataLayer event AND the server POST.
  *
  * GTM event: "generate_lead"  (GA4 recommended event name)
  * Backend:   POST /api/track-lead
  *
- * This is the primary conversion event for a contractor site. In GA4,
- * mark this as a Key Event. In Google Ads, import it as a conversion.
- * The `value` and `currency` fields enable conversion value reporting.
+ * For the main contact form (which redirects to /thank-you), use postLeadToServer
+ * instead to avoid double-counting the generate_lead conversion.
  *
  * @param formData - The submitted form fields (name, phone, service type, etc.)
  */
 export function trackLeadGenerate(
   formData: Record<string, string>
 ): void {
-  // Estimated lead value for a contractor. In production, this would vary
-  // by service type (AC replacement ~$4,000 vs. outlet repair ~$200).
-  const ESTIMATED_LEAD_VALUE = 150; // Avg. value of a booked appointment
-
   pushToDataLayer({
     event: "generate_lead",
     event_category: "lead",
