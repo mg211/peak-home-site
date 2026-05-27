@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function Scene2() {
   const [phase, setPhase] = useState(0);
@@ -121,6 +122,10 @@ export function Scene2() {
           </motion.button>
         </div>
       </div>
+      <TechCallout
+        tech="React Hook Form + visitor cookie"
+        why="UTMs and visitor ID stick to the lead — even on refresh."
+      />
     </motion.div>
   );
 }

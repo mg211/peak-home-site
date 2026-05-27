@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function Scene3() {
   const [phase, setPhase] = useState(0);
@@ -67,6 +68,10 @@ export function Scene3() {
           </motion.div>
         )}
       </div>
+      <TechCallout
+        tech="dataLayer + GTM container"
+        why="One event feeds Google Ads, GA4, and Meta — no per-platform code."
+      />
     </motion.div>
   );
 }

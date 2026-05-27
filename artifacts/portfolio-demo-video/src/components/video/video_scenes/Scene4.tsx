@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function Scene4() {
   const [phase, setPhase] = useState(0);
@@ -63,6 +64,11 @@ export function Scene4() {
           )}
         </div>
       </div>
+      <TechCallout
+        variant="dark"
+        tech="Express + Postgres on Replit"
+        why="Your data lives in your database — not a third-party CRM you rent."
+      />
     </motion.div>
   );
 }

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 const STAGE_W = 980;
 const STAGE_H = 620;
@@ -321,6 +322,10 @@ export function Scene6() {
           </motion.div>
         )}
       </div>
+      <TechCallout
+        tech="Drizzle ORM + Postgres joins"
+        why="Typed joins keep form, call, and attribution honest at the row level."
+      />
     </motion.div>
   );
 }

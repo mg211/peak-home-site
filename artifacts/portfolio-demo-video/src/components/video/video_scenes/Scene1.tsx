@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions, elementAnimations } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function Scene1() {
   const [phase, setPhase] = useState(0);
@@ -56,6 +57,10 @@ export function Scene1() {
           )}
         </motion.h1>
       </div>
+      <TechCallout
+        tech="React + Framer Motion"
+        why="Animated portfolio runs in any browser — no special player needed."
+      />
     </motion.div>
   );
 }

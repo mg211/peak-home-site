@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function SceneLiveSite() {
   const [phase, setPhase] = useState(0);
@@ -152,6 +153,10 @@ export function SceneLiveSite() {
           )}
         </div>
       </motion.div>
+      <TechCallout
+        tech="Vite + Tailwind + React"
+        why="Fast-loading site you can host for pennies — no WordPress plugin tax."
+      />
     </motion.div>
   );
 }

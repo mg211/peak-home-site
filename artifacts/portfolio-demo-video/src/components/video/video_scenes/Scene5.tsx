@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function Scene5() {
   const [phase, setPhase] = useState(0);
@@ -146,6 +147,11 @@ export function Scene5() {
           </motion.div>
         )}
       </div>
+      <TechCallout
+        position="top-right"
+        tech="React + TanStack Query"
+        why="Operators see every lead live — no spreadsheet exports."
+      />
     </motion.div>
   );
 }

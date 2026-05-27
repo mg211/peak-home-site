@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
+import { TechCallout } from '../TechCallout';
 
 export function SceneCallTap() {
   const [phase, setPhase] = useState(0);
@@ -199,6 +200,10 @@ export function SceneCallTap() {
           </motion.div>
         )}
       </div>
+      <TechCallout
+        tech="tel: link + GTM custom event"
+        why="Phone taps become trackable conversions, not mystery calls."
+      />
     </motion.div>
   );
 }
