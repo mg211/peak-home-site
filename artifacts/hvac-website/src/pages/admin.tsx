@@ -5,6 +5,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -162,6 +164,185 @@ function LeadTypeBadge({ type }: { type: string | null }) {
     >
       {t}
     </span>
+  );
+}
+
+interface FunnelRow {
+  stage: string;
+  total: number;
+  phone: number;
+  form: number;
+  pctOfTop: number;
+  dropFromPrev: number | null;
+}
+
+/**
+ * Build sequential funnel stages from the overview KPIs.
+ *
+ * The funnel is two true sequential stages:
+ *   Sessions  →  Leads (a.k.a. Conversions)
+ *
+ * The Leads stage stacks Phone vs Form as a breakdown of the same step
+ * (they are sibling subsets of Leads — not sequential stages — so they
+ * are shown as a stacked composition rather than additional funnel steps,
+ * which would imply a misleading sequential drop-off between them).
+ *
+ * An "Engaged Sessions" stage is intentionally omitted: visitor engagement
+ * is not yet tracked in `tracking_sessions`. When that data lands, a
+ * third sequential stage can be inserted between Sessions and Leads
+ * without changing this component's shape.
+ */
+function buildFunnel(overview: Overview | null): FunnelRow[] | null {
+  if (!overview) return null;
+  const sessions = overview.total_sessions;
+  const leads = overview.total_leads;
+  const top = sessions;
+  const stages: FunnelRow[] = [
+    {
+      stage: "Sessions",
+      total: sessions,
+      phone: 0,
+      form: 0,
+      pctOfTop: top > 0 ? sessions / top : 0,
+      dropFromPrev: null,
+    },
+    {
+      stage: "Leads",
+      total: leads,
+      phone: overview.phone_click_leads,
+      form: overview.form_leads,
+      pctOfTop: top > 0 ? leads / top : 0,
+      dropFromPrev: sessions > 0 ? (sessions - leads) / sessions : null,
+    },
+  ];
+  return stages;
+}
+
+interface ChartDatum {
+  stage: string;
+  Sessions: number;
+  "Phone Click Leads": number;
+  "Form Leads": number;
+}
+
+function FunnelChart({ overview }: { overview: Overview | null }) {
+  const stages = buildFunnel(overview);
+  if (!stages) {
+    return (
+      <div className="p-8 text-center text-sm text-muted-foreground">
+        Loading funnel…
+      </div>
+    );
+  }
+  if (stages[0].total === 0) {
+    return (
+      <div className="p-8 text-center text-sm text-muted-foreground">
+        No traffic yet — funnel will appear once sessions are tracked.
+      </div>
+    );
+  }
+  const fmtPct = (n: number) => `${(n * 100).toFixed(1)}%`;
+  const chartData = stages.map((s) => ({
+    stage: s.stage,
+    Sessions: s.stage === "Sessions" ? s.total : 0,
+    "Phone Click Leads": s.stage === "Leads" ? s.phone : 0,
+    "Form Leads": s.stage === "Leads" ? s.form : 0,
+  }));
+  return (
+    <div className="grid gap-6 p-5 lg:grid-cols-[2fr_1fr]">
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            layout="vertical"
+            margin={{ top: 8, right: 64, bottom: 8, left: 8 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="hsl(var(--border))"
+              horizontal={false}
+            />
+            <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+            <YAxis
+              type="category"
+              dataKey="stage"
+              tick={{ fontSize: 12 }}
+              width={120}
+            />
+            <Tooltip
+              contentStyle={{
+                background: "hsl(var(--card))",
+                border: "1px solid hsl(var(--border))",
+              }}
+              formatter={(value: number, name: string) => [value, name]}
+            />
+            <Bar dataKey="Sessions" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]}>
+              <LabelList
+                dataKey="Sessions"
+                position="right"
+                formatter={(v: number) => (v > 0 ? String(v) : "")}
+                style={{ fill: "hsl(var(--foreground))", fontSize: 12, fontWeight: 600 }}
+              />
+            </Bar>
+            <Bar
+              dataKey="Phone Click Leads"
+              stackId="leads"
+              fill="hsl(var(--primary) / 0.75)"
+            />
+            <Bar
+              dataKey="Form Leads"
+              stackId="leads"
+              fill="hsl(var(--primary) / 0.45)"
+              radius={[0, 4, 4, 0]}
+            >
+              <LabelList
+                dataKey={(d: ChartDatum) =>
+                  d.stage === "Leads"
+                    ? d["Phone Click Leads"] + d["Form Leads"]
+                    : 0
+                }
+                position="right"
+                formatter={(v: number) => (v > 0 ? String(v) : "")}
+                style={{ fill: "hsl(var(--foreground))", fontSize: 12, fontWeight: 600 }}
+              />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <table className="w-full text-sm">
+        <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+          <tr>
+            <th className="px-4 py-2">Stage</th>
+            <th className="px-4 py-2 text-right">Count</th>
+            <th className="px-4 py-2 text-right">% of Top</th>
+            <th className="px-4 py-2 text-right">Drop-off</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {stages.map((row) => (
+            <tr key={row.stage} className="hover:bg-muted/30">
+              <td className="px-4 py-2">
+                <div className="font-medium">{row.stage}</div>
+                {row.stage === "Leads" && row.total > 0 && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    Phone {row.phone} · Form {row.form}
+                  </div>
+                )}
+              </td>
+              <td className="px-4 py-2 text-right font-semibold">{row.total}</td>
+              <td className="px-4 py-2 text-right text-muted-foreground">
+                {fmtPct(row.pctOfTop)}
+              </td>
+              <td className="px-4 py-2 text-right text-muted-foreground">
+                {row.dropFromPrev == null
+                  ? "—"
+                  : `−${fmtPct(row.dropFromPrev)}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -327,6 +508,11 @@ export default function Admin() {
             <Card label="Top Campaign" value={overview?.top_campaign ?? "—"} />
             <Card label="Top Landing Page" value={overview?.top_landing_page ?? "—"} />
           </div>
+
+          {/* Acquisition Funnel */}
+          <Section title="Acquisition Funnel">
+            <FunnelChart overview={overview} />
+          </Section>
 
           {/* 2. Live feed */}
           <Section
