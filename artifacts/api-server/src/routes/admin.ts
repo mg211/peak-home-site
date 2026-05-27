@@ -202,7 +202,7 @@ router.get("/admin/sessions", async (_req: Request, res: Response) => {
 router.get(
   "/admin/leads/:id/sessions",
   async (req: Request, res: Response) => {
-    const id = parseInt(req.params.id, 10);
+    const id = parseInt(req.params["id"] as string, 10);
     if (isNaN(id)) {
       res.status(400).json({ error: "Invalid lead id" });
       return;

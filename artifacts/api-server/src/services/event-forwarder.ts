@@ -25,6 +25,7 @@ import {
   forwardPhoneClickToGA4,
 } from "../tracking/ga4-measurement-protocol";
 import { normalizePhone } from "../lib/normalize-phone";
+import { notifyTeam } from "./notifications";
 
 export type LeadEventType =
   | "form_submit"
@@ -336,5 +337,6 @@ export async function forwardLeadEvent(
     forwardToTikTok(lead, eventType),
     forwardToCallRail(lead, eventType),
     forwardToServiceTitan(lead, eventType),
+    notifyTeam(lead, eventType),
   ]);
 }
