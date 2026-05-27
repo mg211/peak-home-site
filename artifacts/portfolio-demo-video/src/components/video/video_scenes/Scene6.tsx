@@ -20,21 +20,25 @@ const edge = (r: Rect, side: 'top' | 'bottom' | 'left' | 'right', t = 0.5) => {
   }
 };
 
+// All x-positions include a +60px left inset so the overall composition
+// (leftmost channel bubble at x=80 → rightmost businesses card edge at
+// x=950) is centered within the 980px stage with a balanced ~30px gutter
+// on each side.
 const cards = {
-  tracking: { x: 230, y: 210, w: 190, h: 96 } as Rect,
-  leads: { x: 450, y: 410, w: 190, h: 96 } as Rect,
-  businesses: { x: 720, y: 210, w: 190, h: 96 } as Rect,
+  tracking: { x: 270, y: 210, w: 190, h: 96 } as Rect,
+  leads: { x: 490, y: 410, w: 190, h: 96 } as Rect,
+  businesses: { x: 760, y: 210, w: 190, h: 96 } as Rect,
 };
 
 const channels = [
-  { id: 'paid', label: 'Paid Social', rect: { x: 20, y: 140, w: 140, h: 44 } as Rect, dim: false },
-  { id: 'organic', label: 'Organic', rect: { x: 20, y: 218, w: 140, h: 44 } as Rect, dim: false },
-  { id: 'more', label: '+ More', rect: { x: 20, y: 296, w: 140, h: 44 } as Rect, dim: true },
+  { id: 'paid', label: 'Paid Social', rect: { x: 80, y: 140, w: 140, h: 44 } as Rect, dim: false },
+  { id: 'organic', label: 'Organic', rect: { x: 80, y: 218, w: 140, h: 44 } as Rect, dim: false },
+  { id: 'more', label: '+ More', rect: { x: 80, y: 296, w: 140, h: 44 } as Rect, dim: true },
 ];
 
 const inboundSources = [
-  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 320, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
-  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 630, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
+  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 360, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
+  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 670, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
 ];
 
 const quadPath = (
