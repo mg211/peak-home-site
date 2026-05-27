@@ -5,6 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackPhoneClick, trackFinancingClick } from "@/tracking/events";
 
+/**
+ * Home Page
+ *
+ * ─── GTM PHONE TRACKING POINTS ────────────────────────────────────────────
+ * Every phone CTA has:
+ *   - class="phone-cta"        → GTM Click Class trigger
+ *   - data-event="phone_click" → GTM Custom Event trigger
+ *   - Unique id attribute      → GTM Click ID trigger
+ *
+ * Phone number: (404) 580-3535 | tel:+14045803535
+ * ──────────────────────────────────────────────────────────────────────────
+ */
+
 export default function Home() {
   return (
     <div className="w-full">
@@ -13,9 +26,7 @@ export default function Home() {
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-background/80 mix-blend-multiply z-10" />
           <img src="/images/hero-bg.png" alt="HVAC Technician" className="w-full h-full object-cover opacity-60" />
-          {/* Subtle grid overlay */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] z-10" />
-          {/* Radial gradient for focus */}
           <div className="absolute inset-0 bg-radial-[circle_at_center,transparent_0%,hsl(var(--background))_100%] z-10" />
         </div>
 
@@ -42,10 +53,16 @@ export default function Home() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
             >
-              <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all" onClick={() => trackPhoneClick("hero_cta")}>
-                <a href="tel:7705550199" data-testid="button-hero-call">
+              {/* GTM: id="hero-call-btn" | class="phone-cta" | data-event="phone_click" */}
+              <Button
+                asChild
+                size="lg"
+                className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all phone-cta"
+                onClick={() => trackPhoneClick("hero_cta")}
+              >
+                <a href="tel:+14045803535" id="hero-call-btn" data-testid="button-hero-call" data-event="phone_click">
                   <Phone className="mr-2 h-5 w-5" />
-                  Call (770) 555-0199
+                  Call (404) 580-3535
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-primary/50 hover:bg-primary/10 transition-colors">
@@ -145,7 +162,7 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Button asChild className="w-full mt-auto group/btn">
+                <Button asChild className="w-full mt-auto group/btn" data-event="service_click">
                   <Link href="/hvac" data-testid="button-home-hvac-learn">
                     Learn More <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
                   </Link>
@@ -178,7 +195,7 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Button asChild className="w-full mt-auto bg-accent hover:bg-accent/90 text-accent-foreground group/btn">
+                <Button asChild className="w-full mt-auto bg-accent hover:bg-accent/90 text-accent-foreground group/btn" data-event="service_click">
                   <Link href="/electrical" data-testid="button-home-electrical-learn">
                     Learn More <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
                   </Link>
@@ -202,12 +219,13 @@ export default function Home() {
             We offer flexible financing options to fit any budget. Apply in minutes.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl" onClick={() => trackFinancingClick("home_banner_explore")}>
+            {/* GTM: data-event="financing_click" for GTM Custom Event trigger */}
+            <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 shadow-xl" data-event="financing_click" onClick={() => trackFinancingClick("home_banner_explore")}>
               <Link href="/financing" data-testid="button-home-finance-explore">
                 Explore Financing
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10" onClick={() => trackFinancingClick("home_banner_apply")}>
+            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-background text-background hover:bg-background/10" data-event="financing_click" onClick={() => trackFinancingClick("home_banner_apply")}>
               <Link href="/financing" data-testid="button-home-finance-apply">
                 Apply Now
               </Link>
@@ -261,7 +279,7 @@ export default function Home() {
             </motion.div>
           ))}
         </div>
-        
+
         <div className="mt-12 text-center">
           <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-card border border-border">
             <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" className="h-5 w-5" />
@@ -291,7 +309,6 @@ export default function Home() {
           </motion.div>
 
           <div className="grid md:grid-cols-2 gap-12 items-center">
-            {/* Map placeholder */}
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -312,7 +329,6 @@ export default function Home() {
               </div>
             </motion.div>
 
-            {/* City grid */}
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -338,7 +354,17 @@ export default function Home() {
               <div className="mt-8 p-5 bg-card border border-primary/30 rounded-xl">
                 <p className="text-sm font-medium text-foreground/80">
                   <span className="text-primary font-bold">Don't see your city?</span> We likely still service your area. Call us at{" "}
-                  <a href="tel:7705550199" className="text-primary font-bold hover:underline" data-testid="link-service-area-call" onClick={() => trackPhoneClick("service_area")}>(770) 555-0199</a>{" "}
+                  {/* GTM: id="service-area-call-btn" | class="phone-cta" | data-event="phone_click" */}
+                  <a
+                    href="tel:+14045803535"
+                    id="service-area-call-btn"
+                    className="phone-cta text-primary font-bold hover:underline"
+                    data-testid="link-service-area-call"
+                    data-event="phone_click"
+                    onClick={() => trackPhoneClick("service_area")}
+                  >
+                    (404) 580-3535
+                  </a>{" "}
                   to confirm coverage.
                 </p>
               </div>
@@ -361,9 +387,15 @@ export default function Home() {
               Same-day appointments available. Emergency service 24/7.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild size="lg" className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)]" onClick={() => trackPhoneClick("final_cta")}>
-                <a href="tel:7705550199" data-testid="button-final-cta-call">
-                  Call (770) 555-0199
+              {/* GTM: id="final-cta-call-btn" | class="phone-cta" | data-event="phone_click" */}
+              <Button
+                asChild
+                size="lg"
+                className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] phone-cta"
+                onClick={() => trackPhoneClick("final_cta")}
+              >
+                <a href="tel:+14045803535" id="final-cta-call-btn" data-testid="button-final-cta-call" data-event="phone_click">
+                  Call (404) 580-3535
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-16 px-10 text-xl font-bold border-primary text-foreground hover:bg-primary/10">

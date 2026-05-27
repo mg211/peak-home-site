@@ -4,29 +4,63 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { trackPhoneClick, trackEmergencyClick } from "@/tracking/events";
 
+/**
+ * PHONE NUMBER: (404) 580-3535 | tel:+14045803535
+ *
+ * ─── GTM TARGETING GUIDE ──────────────────────────────────────────────────
+ * All phone CTAs in this layout use:
+ *   - class="phone-cta"       → GTM Click Class trigger
+ *   - data-event="phone_click" → GTM Custom Event or Click trigger
+ *   - Unique id attributes    → GTM Click ID trigger for specific buttons
+ *
+ * GTM Trigger setup (Click trigger):
+ *   - Trigger Type: All Elements
+ *   - Fire on: Some Clicks
+ *   - Condition: Click Classes CONTAINS "phone-cta"
+ *   OR
+ *   - Condition: Click ID EQUALS "header-call-btn"
+ * ──────────────────────────────────────────────────────────────────────────
+ */
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location]);
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground font-sans dark selection:bg-primary/30">
-      {/* Emergency Banner — trackEmergencyClick fires on banner click */}
+
+      {/* ── EMERGENCY BANNER ────────────────────────────────────────────────
+          GTM: Click on this banner triggers trackEmergencyClick.
+          data-event="emergency_click" on the div for GTM Click trigger.
+          The <a> inside has class="phone-cta" for click class targeting.
+      ────────────────────────────────────────────────────────────────────── */}
       <div
         className="bg-destructive text-destructive-foreground text-center py-2 px-4 text-sm font-semibold tracking-wide uppercase leading-tight cursor-pointer"
+        data-event="emergency_click"
         onClick={() => trackEmergencyClick("emergency_banner")}
       >
         24/7 Emergency Service — Heating, Cooling &amp; Electrical
         <span className="hidden sm:inline"> | </span>
         <br className="sm:hidden" />
-        <a href="tel:7705550199" className="underline underline-offset-2">Call Now: (770) 555-0199</a>
+        {/* GTM: id="emergency-banner-call" | class="phone-cta" | data-event="phone_click" */}
+        <a
+          href="tel:+14045803535"
+          id="emergency-banner-call"
+          className="phone-cta underline underline-offset-2"
+          data-event="phone_click"
+        >
+          Call Now: (404) 580-3535
+        </a>
       </div>
 
-      {/* Header */}
+      {/* ── HEADER ──────────────────────────────────────────────────────────
+          GTM: The call button has id="header-call-btn" and class="phone-cta".
+          Use Click ID trigger in GTM for precise targeting of this button.
+      ────────────────────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2 group" data-testid="link-home">
@@ -50,10 +84,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Button asChild className="hidden md:flex bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary),0.5)] transition-all" data-testid="button-call-header" onClick={() => trackPhoneClick("header_button")}>
-              <a href="tel:7705550199">
+            {/* GTM: id="header-call-btn" | class="phone-cta" | data-event="phone_click" */}
+            <Button
+              asChild
+              className="hidden md:flex bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary),0.5)] transition-all phone-cta"
+              data-testid="button-call-header"
+              onClick={() => trackPhoneClick("header_button")}
+            >
+              <a href="tel:+14045803535" id="header-call-btn" data-event="phone_click">
                 <Phone className="mr-2 h-4 w-4" />
-                (770) 555-0199
+                (404) 580-3535
               </a>
             </Button>
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} data-testid="button-mobile-menu">
@@ -81,7 +121,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Footer */}
+      {/* ── FOOTER ──────────────────────────────────────────────────────────
+          GTM: Footer phone link has id="footer-call-btn" | class="phone-cta"
+      ────────────────────────────────────────────────────────────────────── */}
       <footer className="bg-card border-t border-border pt-16 pb-8">
         <div className="container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           <div className="flex flex-col gap-4">
@@ -95,7 +137,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <p className="text-muted-foreground text-sm">Metro Atlanta's Most Trusted HVAC & Electrical Team.</p>
             <div className="flex flex-col gap-2 mt-4 text-sm text-foreground/80">
               <p>1250 Peachtree Industrial Blvd<br/>Suite 400<br/>Duluth, GA 30097</p>
-              <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary"/> (770) 555-0199</p>
+              {/* GTM: id="footer-call-btn" | class="phone-cta" | data-event="phone_click" */}
+              <p className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-primary"/>
+                <a
+                  href="tel:+14045803535"
+                  id="footer-call-btn"
+                  className="phone-cta hover:text-primary transition-colors"
+                  data-event="phone_click"
+                  onClick={() => trackPhoneClick("footer")}
+                >
+                  (404) 580-3535
+                </a>
+              </p>
               <p>info@rapidresponseatl.com</p>
             </div>
           </div>
@@ -138,15 +192,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Sticky Mobile Call Button */}
+      {/* ── STICKY MOBILE CALL BUTTON ────────────────────────────────────────
+          GTM: id="mobile-sticky-btn" | class="phone-cta" | data-event="phone_click"
+          This is the highest-converting CTA on mobile for contractor sites.
+          Set up a GTM Click ID trigger on "mobile-sticky-btn" and fire a GA4
+          event tag for phone_click to track mobile call intent separately.
+      ────────────────────────────────────────────────────────────────────── */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-50">
-        <Button asChild className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold h-14 text-lg shadow-lg" data-testid="button-mobile-call-sticky" onClick={() => trackPhoneClick("mobile_sticky")}>
-          <a href="tel:7705550199">
-            📞 Call Now — (770) 555-0199
+        <Button
+          asChild
+          className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold h-14 text-lg shadow-lg phone-cta"
+          data-testid="button-mobile-call-sticky"
+          onClick={() => trackPhoneClick("mobile_sticky")}
+        >
+          <a href="tel:+14045803535" id="mobile-sticky-btn" data-event="phone_click">
+            📞 Call Now — (404) 580-3535
           </a>
         </Button>
       </div>
-      <div className="md:hidden h-[88px]" /> {/* Spacer for sticky button */}
+      <div className="md:hidden h-[88px]" />
     </div>
   );
 }

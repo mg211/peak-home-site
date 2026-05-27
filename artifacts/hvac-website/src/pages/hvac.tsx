@@ -1,3 +1,17 @@
+/**
+ * HVAC Services Page
+ *
+ * ─── GTM FORM TRACKING ────────────────────────────────────────────────────
+ * Quick form has:
+ *   - id="hvac-quick-form"         → GTM Form ID trigger
+ *   - class="service-request-form" → GTM Form Class trigger
+ *   - data-event="generate_lead"   → GTM Custom Event reference
+ *
+ * All inputs have proper `name` attributes so form data is captured
+ * correctly in GTM's Form Variable ({{Form Field}} → input name).
+ * ──────────────────────────────────────────────────────────────────────────
+ */
+
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { Thermometer, Wind, Zap, Settings, ShieldCheck, Drill, ArrowRight, CheckCircle2, Flame } from "lucide-react";
@@ -7,6 +21,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trackFormSubmit, trackLeadGenerate } from "@/tracking/events";
+import { getAttributionForForm } from "@/tracking/attribution";
 
 export default function HVAC() {
   return (
@@ -16,7 +31,7 @@ export default function HVAC() {
         <div className="container text-center max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
-              HVAC Services — Atlanta's Climate Control Experts
+              Emergency HVAC Repair Atlanta — Climate Control Experts
             </h1>
             <p className="text-xl text-muted-foreground font-medium">
               From emergency repairs to complete system replacements, we keep your home comfortable year-round.
@@ -101,41 +116,61 @@ export default function HVAC() {
             </Accordion>
           </div>
 
-          {/* Quick Contact Form */}
+          {/* Quick Contact Form
+              ─── GTM: id="hvac-quick-form" | class="service-request-form" ──────
+              All inputs have name attributes for GTM Form Variable capture.
+              GTM can read {{Form Field}} using the input name as the key.
+              ─────────────────────────────────────────────────────────────────── */}
           <div className="bg-card border border-border rounded-xl p-8 shadow-lg">
-            <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request Service</h3>
+            <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request HVAC Service</h3>
             <p className="text-muted-foreground mb-6">Fill out the form below and we'll get back to you within 15 minutes during normal business hours.</p>
-            <form className="space-y-4" onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const data = {
-                firstName: (form.elements.namedItem("firstName") as HTMLInputElement)?.value ?? "",
-                phone: (form.elements.namedItem("phone") as HTMLInputElement)?.value ?? "",
-                form_location: "hvac_quick",
-                serviceType: "hvac",
-              };
-              trackFormSubmit("hvac_quick");
-              trackLeadGenerate(data);
-            }}>
+            <form
+              id="hvac-quick-form"
+              className="service-request-form space-y-4"
+              data-event="generate_lead"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formEl = e.currentTarget;
+                const attribution = getAttributionForForm();
+                const data = {
+                  firstName: (formEl.elements.namedItem("firstName") as HTMLInputElement)?.value ?? "",
+                  lastName: (formEl.elements.namedItem("lastName") as HTMLInputElement)?.value ?? "",
+                  phone: (formEl.elements.namedItem("phone") as HTMLInputElement)?.value ?? "",
+                  message: (formEl.elements.namedItem("message") as HTMLTextAreaElement)?.value ?? "",
+                  form_location: "hvac_quick",
+                  serviceType: "hvac",
+                  ...attribution,
+                };
+                trackFormSubmit("hvac_quick");
+                trackLeadGenerate(data);
+                (e.currentTarget as HTMLFormElement).reset();
+              }}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">First Name</label>
-                  <Input placeholder="John" className="bg-background" />
+                  <label className="text-sm font-medium" htmlFor="hvac-first-name">First Name</label>
+                  <Input id="hvac-first-name" name="firstName" placeholder="John" className="bg-background" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Last Name</label>
-                  <Input placeholder="Doe" className="bg-background" />
+                  <label className="text-sm font-medium" htmlFor="hvac-last-name">Last Name</label>
+                  <Input id="hvac-last-name" name="lastName" placeholder="Doe" className="bg-background" />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Phone Number</label>
-                <Input type="tel" placeholder="(555) 555-5555" className="bg-background" />
+                <label className="text-sm font-medium" htmlFor="hvac-phone">Phone Number</label>
+                <Input id="hvac-phone" name="phone" type="tel" placeholder="(404) 555-5555" className="bg-background" />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">How can we help?</label>
-                <Textarea placeholder="Describe the issue you're experiencing..." className="bg-background min-h-[120px]" />
+                <label className="text-sm font-medium" htmlFor="hvac-message">How can we help?</label>
+                <Textarea id="hvac-message" name="message" placeholder="Describe the issue you're experiencing..." className="bg-background min-h-[120px]" />
               </div>
-              <Button type="submit" className="w-full h-12 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
+              {/* GTM: data-event="generate_lead" on submit button */}
+              <Button
+                type="submit"
+                className="w-full h-12 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground"
+                id="hvac-form-submit"
+                data-event="generate_lead"
+              >
                 Request Estimate <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </form>

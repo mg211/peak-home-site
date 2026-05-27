@@ -1,3 +1,15 @@
+/**
+ * Emergency Page
+ *
+ * ─── GTM PHONE TRACKING ───────────────────────────────────────────────────
+ * Phone number: (404) 580-3535 | tel:+14045803535
+ * All phone CTAs have class="phone-cta" | data-event="phone_click" | unique id.
+ *
+ * Emergency events also fire data-event="emergency_click" for separate
+ * GTM trigger targeting of high-urgency interactions.
+ * ──────────────────────────────────────────────────────────────────────────
+ */
+
 import { motion } from "framer-motion";
 import { AlertTriangle, Phone, Shield, Clock, Banknote, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,11 +34,18 @@ export default function Emergency() {
             <p className="text-xl md:text-2xl text-white/80 font-medium mb-12">
               Dispatching now across Metro Atlanta. Average response time: 45 minutes.
             </p>
-            
-            <Button asChild size="lg" className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all animate-bounce hover:animate-none" onClick={() => { trackEmergencyClick("hero_call"); trackPhoneClick("emergency_hero"); }}>
-              <a href="tel:7705550199" data-testid="button-emergency-call">
+
+            {/* GTM: id="emergency-call-btn" | class="phone-cta" | data-event="phone_click" + "emergency_click" */}
+            <Button
+              asChild
+              size="lg"
+              className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all animate-bounce hover:animate-none phone-cta"
+              data-event="emergency_click"
+              onClick={() => { trackEmergencyClick("hero_call"); trackPhoneClick("emergency_hero"); }}
+            >
+              <a href="tel:+14045803535" id="emergency-call-btn" data-testid="button-emergency-call" data-event="phone_click">
                 <Phone className="mr-4 h-8 w-8" />
-                CALL NOW: (770) 555-0199
+                CALL NOW: (404) 580-3535
               </a>
             </Button>
           </motion.div>
@@ -60,7 +79,7 @@ export default function Emergency() {
       {/* Safety Checklist */}
       <section className="py-20 container max-w-4xl">
         <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center text-white mb-12">What to do right now</h2>
-        
+
         <div className="grid md:grid-cols-2 gap-8">
           <div className="bg-[#2A1515] p-8 rounded-xl border border-destructive/30">
             <div className="flex items-center gap-3 mb-6">
@@ -68,47 +87,23 @@ export default function Emergency() {
               <h3 className="text-2xl font-bold text-white uppercase">Electrical Emergency</h3>
             </div>
             <ul className="space-y-4 text-white/80">
-              <li className="flex gap-3">
-                <span className="font-bold text-destructive">1.</span>
-                If there is sparking, smoke, or fire, evacuate and call 911.
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-destructive">2.</span>
-                If safe to do so, turn off the main breaker at your electrical panel.
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-destructive">3.</span>
-                Do not touch any exposed wires or stand in water near outlets.
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-destructive">4.</span>
-                Call our emergency dispatch immediately.
-              </li>
+              <li className="flex gap-3"><span className="font-bold text-destructive">1.</span>If there is sparking, smoke, or fire, evacuate and call 911.</li>
+              <li className="flex gap-3"><span className="font-bold text-destructive">2.</span>If safe to do so, turn off the main breaker at your electrical panel.</li>
+              <li className="flex gap-3"><span className="font-bold text-destructive">3.</span>Do not touch any exposed wires or stand in water near outlets.</li>
+              <li className="flex gap-3"><span className="font-bold text-destructive">4.</span>Call our emergency dispatch immediately.</li>
             </ul>
           </div>
-          
+
           <div className="bg-[#2A1515] p-8 rounded-xl border border-destructive/30">
             <div className="flex items-center gap-3 mb-6">
               <AlertTriangle className="h-8 w-8 text-[#f97316]" />
               <h3 className="text-2xl font-bold text-white uppercase">HVAC Emergency</h3>
             </div>
             <ul className="space-y-4 text-white/80">
-              <li className="flex gap-3">
-                <span className="font-bold text-[#f97316]">1.</span>
-                If you smell gas, leave the house immediately and call the gas company.
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-[#f97316]">2.</span>
-                Turn off your thermostat to prevent further damage to the unit.
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-[#f97316]">3.</span>
-                Check your breaker panel to see if a switch has tripped.
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-[#f97316]">4.</span>
-                Call our emergency dispatch immediately.
-              </li>
+              <li className="flex gap-3"><span className="font-bold text-[#f97316]">1.</span>If you smell gas, leave the house immediately and call the gas company.</li>
+              <li className="flex gap-3"><span className="font-bold text-[#f97316]">2.</span>Turn off your thermostat to prevent further damage to the unit.</li>
+              <li className="flex gap-3"><span className="font-bold text-[#f97316]">3.</span>Check your breaker panel to see if a switch has tripped.</li>
+              <li className="flex gap-3"><span className="font-bold text-[#f97316]">4.</span>Call our emergency dispatch immediately.</li>
             </ul>
           </div>
         </div>
@@ -146,10 +141,18 @@ export default function Emergency() {
               </div>
             ))}
           </div>
-          <Button asChild size="lg" className="h-16 px-10 text-xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]" data-testid="button-guarantee-call" onClick={() => { trackEmergencyClick("guarantee_cta"); trackPhoneClick("emergency_guarantee"); }}>
-            <a href="tel:7705550199">
+          {/* GTM: id="emergency-guarantee-call-btn" | class="phone-cta" | data-event="phone_click" */}
+          <Button
+            asChild
+            size="lg"
+            className="h-16 px-10 text-xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)] phone-cta"
+            data-testid="button-guarantee-call"
+            data-event="emergency_click"
+            onClick={() => { trackEmergencyClick("guarantee_cta"); trackPhoneClick("emergency_guarantee"); }}
+          >
+            <a href="tel:+14045803535" id="emergency-guarantee-call-btn" data-event="phone_click">
               <Phone className="mr-3 h-6 w-6" />
-              Call Now — We're Ready
+              Call Now — We're Ready: (404) 580-3535
             </a>
           </Button>
         </motion.div>

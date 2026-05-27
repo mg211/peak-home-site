@@ -1,3 +1,16 @@
+/**
+ * Electrical Services Page
+ *
+ * ─── GTM FORM TRACKING ────────────────────────────────────────────────────
+ * Quick form has:
+ *   - id="electrical-quick-form"   → GTM Form ID trigger
+ *   - class="service-request-form" → GTM Form Class trigger
+ *   - data-event="generate_lead"   → GTM Custom Event reference
+ *
+ * All inputs have proper `name` attributes for GTM Form Variable capture.
+ * ──────────────────────────────────────────────────────────────────────────
+ */
+
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { Zap, Power, Lightbulb, Plug, ShieldAlert, Battery, ArrowRight, CheckCircle2 } from "lucide-react";
@@ -7,6 +20,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trackFormSubmit, trackLeadGenerate } from "@/tracking/events";
+import { getAttributionForForm } from "@/tracking/attribution";
 
 export default function Electrical() {
   return (
@@ -20,7 +34,7 @@ export default function Electrical() {
               <Zap className="h-8 w-8 text-accent" />
             </div>
             <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
-              Electrical Services — Safe, Code-Compliant, Done Right
+              24/7 Electrician Metro Atlanta — Safe, Code-Compliant, Done Right
             </h1>
             <p className="text-xl text-muted-foreground font-medium">
               Master electricians handling everything from panel upgrades to whole-home rewiring.
@@ -105,41 +119,60 @@ export default function Electrical() {
             </Accordion>
           </div>
 
-          {/* Quick Contact Form */}
+          {/* Quick Contact Form
+              ─── GTM: id="electrical-quick-form" | class="service-request-form" ──
+              All inputs have name attributes for GTM Form Variable capture.
+              ──────────────────────────────────────────────────────────────────── */}
           <div className="bg-card border border-border rounded-xl p-8 shadow-lg">
-            <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request Service</h3>
+            <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request Electrical Service</h3>
             <p className="text-muted-foreground mb-6">Fill out the form below and we'll get back to you within 15 minutes during normal business hours.</p>
-            <form className="space-y-4" onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const data = {
-                firstName: (form.elements.namedItem("firstName") as HTMLInputElement)?.value ?? "",
-                phone: (form.elements.namedItem("phone") as HTMLInputElement)?.value ?? "",
-                form_location: "electrical_quick",
-                serviceType: "electrical",
-              };
-              trackFormSubmit("electrical_quick");
-              trackLeadGenerate(data);
-            }}>
+            <form
+              id="electrical-quick-form"
+              className="service-request-form space-y-4"
+              data-event="generate_lead"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formEl = e.currentTarget;
+                const attribution = getAttributionForForm();
+                const data = {
+                  firstName: (formEl.elements.namedItem("firstName") as HTMLInputElement)?.value ?? "",
+                  lastName: (formEl.elements.namedItem("lastName") as HTMLInputElement)?.value ?? "",
+                  phone: (formEl.elements.namedItem("phone") as HTMLInputElement)?.value ?? "",
+                  message: (formEl.elements.namedItem("message") as HTMLTextAreaElement)?.value ?? "",
+                  form_location: "electrical_quick",
+                  serviceType: "electrical",
+                  ...attribution,
+                };
+                trackFormSubmit("electrical_quick");
+                trackLeadGenerate(data);
+                (e.currentTarget as HTMLFormElement).reset();
+              }}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">First Name</label>
-                  <Input placeholder="John" className="bg-background" />
+                  <label className="text-sm font-medium" htmlFor="elec-first-name">First Name</label>
+                  <Input id="elec-first-name" name="firstName" placeholder="John" className="bg-background" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Last Name</label>
-                  <Input placeholder="Doe" className="bg-background" />
+                  <label className="text-sm font-medium" htmlFor="elec-last-name">Last Name</label>
+                  <Input id="elec-last-name" name="lastName" placeholder="Doe" className="bg-background" />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Phone Number</label>
-                <Input type="tel" placeholder="(555) 555-5555" className="bg-background" />
+                <label className="text-sm font-medium" htmlFor="elec-phone">Phone Number</label>
+                <Input id="elec-phone" name="phone" type="tel" placeholder="(404) 555-5555" className="bg-background" />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">How can we help?</label>
-                <Textarea placeholder="Describe the electrical issue..." className="bg-background min-h-[120px]" />
+                <label className="text-sm font-medium" htmlFor="elec-message">How can we help?</label>
+                <Textarea id="elec-message" name="message" placeholder="Describe the electrical issue..." className="bg-background min-h-[120px]" />
               </div>
-              <Button type="submit" className="w-full h-12 text-lg font-bold bg-accent hover:bg-accent/90 text-accent-foreground">
+              {/* GTM: data-event="generate_lead" on submit button */}
+              <Button
+                type="submit"
+                className="w-full h-12 text-lg font-bold bg-accent hover:bg-accent/90 text-accent-foreground"
+                id="electrical-form-submit"
+                data-event="generate_lead"
+              >
                 Request Estimate <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </form>

@@ -1,3 +1,29 @@
+/**
+ * Contact Page — Primary Lead Form
+ *
+ * ─── GTM FORM TRACKING ────────────────────────────────────────────────────
+ * The lead form has:
+ *   - id="lead-form"              → GTM Form ID trigger
+ *   - class="service-request-form" → GTM Form Class trigger
+ *
+ * GTM Trigger setup (Form Submission):
+ *   - Trigger Type: Form Submission
+ *   - Fire on: Some Forms
+ *   - Condition: Form ID EQUALS "lead-form"
+ *
+ * On successful submission:
+ *   1. GA4 generate_lead event fires via events.ts → gtm.ts → dataLayer
+ *   2. Server-side event fires via POST /api/track-lead with attribution
+ *   3. User is redirected to /thank-you — the GA4 destination conversion page
+ *
+ * ─── ATTRIBUTION FLOW ────────────────────────────────────────────────────
+ * attribution.ts captures UTM params / gclid on first visit.
+ * getAttributionForForm() returns those values to include in POST /track-lead.
+ * This ensures attribution data travels with every lead — even if cookies
+ * or JavaScript tracking is partially blocked.
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
 import { motion } from "framer-motion";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,8 +35,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import { trackFormSubmit, trackLeadGenerate, trackPhoneClick } from "@/tracking/events";
+import { getAttributionForForm } from "@/tracking/attribution";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -23,7 +50,8 @@ const formSchema = z.object({
 });
 
 export default function Contact() {
-  const { toast } = useToast();
+  const [, navigate] = useLocation();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -38,7 +66,14 @@ export default function Contact() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    // ── Step 1: GTM / GA4 client-side tracking ────────────────────────────
+    // Fires "form_submit" + "generate_lead" to the GTM dataLayer.
+    // GTM tags for GA4 Event and Google Ads Conversion will pick these up.
     trackFormSubmit("contact_full");
+
+    // Get attribution data to attach to the lead payload
+    const attribution = getAttributionForForm();
+
     trackLeadGenerate({
       name: values.name,
       email: values.email,
@@ -47,12 +82,16 @@ export default function Contact() {
       serviceNeeded: values.serviceNeeded,
       message: values.message ?? "",
       form_location: "contact_full",
+      // Spread attribution into the lead payload for server-side enrichment
+      ...attribution,
     });
-    toast({
-      title: "Request Received",
-      description: "We'll be in touch shortly to schedule your service.",
-    });
+
+    // ── Step 2: Redirect to /thank-you ───────────────────────────────────
+    // The /thank-you page is the GA4 destination conversion trigger.
+    // GTM Trigger: Page View → Page Path CONTAINS "/thank-you"
+    // GA4: This page load = one confirmed lead conversion.
     form.reset();
+    navigate("/thank-you");
   }
 
   return (
@@ -85,7 +124,16 @@ export default function Contact() {
                   <div>
                     <h3 className="font-bold text-lg">Phone</h3>
                     <p className="text-muted-foreground mb-1">Call us 24/7 for immediate service.</p>
-                    <a href="tel:7705550199" className="text-primary font-bold hover:underline text-xl">(770) 555-0199</a>
+                    {/* GTM: id="contact-page-call-btn" | class="phone-cta" | data-event="phone_click" */}
+                    <a
+                      href="tel:+14045803535"
+                      id="contact-page-call-btn"
+                      className="phone-cta text-primary font-bold hover:underline text-xl"
+                      data-event="phone_click"
+                      onClick={() => trackPhoneClick("contact_info")}
+                    >
+                      (404) 580-3535
+                    </a>
                   </div>
                 </div>
 
@@ -131,7 +179,6 @@ export default function Contact() {
             </div>
 
             <div className="rounded-lg overflow-hidden border border-border h-64 bg-muted">
-              {/* Map Placeholder */}
               <img src="/images/service-map.png" alt="Service Area Map" className="w-full h-full object-cover" />
             </div>
           </div>
@@ -143,8 +190,23 @@ export default function Contact() {
                 <h2 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request an Estimate</h2>
                 <p className="text-muted-foreground mb-8">Fill out the form below. We respond to all requests within 15 minutes during regular hours.</p>
 
+                {/*
+                  ─── LEAD FORM ─────────────────────────────────────────────
+                  id="lead-form"              → GTM Form ID trigger
+                  class="service-request-form" → GTM Form Class trigger
+                  data-event="generate_lead"  → GTM Custom Event reference
+
+                  GTM Tag: Fire GA4 Event "generate_lead" on Form Submission
+                  where Form ID equals "lead-form".
+                  ─────────────────────────────────────────────────────────
+                */}
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <form
+                    id="lead-form"
+                    className="service-request-form space-y-6"
+                    data-event="generate_lead"
+                    onSubmit={form.handleSubmit(onSubmit)}
+                  >
                     <div className="grid md:grid-cols-2 gap-6">
                       <FormField
                         control={form.control}
@@ -166,7 +228,7 @@ export default function Contact() {
                           <FormItem>
                             <FormLabel>Phone Number *</FormLabel>
                             <FormControl>
-                              <Input placeholder="(555) 555-5555" className="bg-background" {...field} />
+                              <Input placeholder="(404) 555-5555" className="bg-background" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -263,8 +325,19 @@ export default function Contact() {
                       )}
                     />
 
-                    <Button type="submit" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="button-submit-contact">
-                      Submit Request
+                    {/*
+                      GTM: data-event="generate_lead" on the submit button.
+                      This button fires the server-side /track-lead call AND
+                      redirects to /thank-you for GA4 destination conversion.
+                    */}
+                    <Button
+                      type="submit"
+                      className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground"
+                      id="lead-form-submit"
+                      data-testid="button-submit-contact"
+                      data-event="generate_lead"
+                    >
+                      Submit Request — Get Free Estimate
                     </Button>
                   </form>
                 </Form>
@@ -272,7 +345,16 @@ export default function Contact() {
                 <div className="mt-8 p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-center">
                   <p className="text-destructive font-bold mb-1">Emergency?</p>
                   <p className="text-sm text-foreground mb-2">Don't wait for an email. Call our 24/7 dispatch.</p>
-                  <a href="tel:7705550199" className="text-destructive font-bold text-lg hover:underline">(770) 555-0199</a>
+                  {/* GTM: id="contact-emergency-call-btn" | class="phone-cta" | data-event="phone_click" */}
+                  <a
+                    href="tel:+14045803535"
+                    id="contact-emergency-call-btn"
+                    className="phone-cta text-destructive font-bold text-lg hover:underline"
+                    data-event="phone_click"
+                    onClick={() => trackPhoneClick("contact_emergency")}
+                  >
+                    (404) 580-3535
+                  </a>
                 </div>
               </CardContent>
             </Card>

@@ -24,23 +24,35 @@
  *   - fbclid → Facebook Click Identifier (auto-appended by Meta Ads)
  * These IDs link ad clicks to conversions in the ad platforms.
  *
- * WHY STORE ATTRIBUTION IN SESSION STORAGE?
- * A visitor may land on the homepage, browse to /hvac, then fill a form.
- * sessionStorage persists across page navigations within the same tab,
- * so you can attach the original landing-page attribution to every subsequent
- * event — including form submissions. This is called "first-touch attribution."
+ * WHY STORE IN BOTH sessionStorage AND localStorage?
  *
- * SERVER-SIDE ATTRIBUTION:
- * Frontend attribution can be blocked by ad blockers or browser privacy settings.
- * This module also sends attribution to our Express backend, which stores it
- * server-side and can forward it to GA4 via the Measurement Protocol —
- * bypassing ad blockers entirely.
+ * sessionStorage:
+ *   - Scoped to a single browser tab
+ *   - Cleared when the tab is closed
+ *   - Used as primary storage for the current tab's attribution
+ *
+ * localStorage:
+ *   - Persists across tabs, windows, and browser restarts
+ *   - Used as a fallback — if a visitor opens a new tab and fills out the form
+ *     there, their attribution (UTM params from the original tab) is preserved
+ *   - Also allows the /thank-you page (opened in a new tab) to read attribution
+ *
+ * This dual-storage approach ensures UTM params and gclid values survive
+ * the full lead flow even when visitors navigate between tabs.
+ *
+ * HIDDEN FORM FIELDS:
+ * Attribution values are also injected into lead forms as hidden fields
+ * so they're included in the POST /track-lead payload. This is important for
+ * server-side attribution — even if JavaScript fails, the form data carries
+ * the attribution context.
  */
 
-const STORAGE_KEY = "rrhe_attribution";
+const SESSION_KEY = "rrhe_attribution";
+const LOCAL_KEY = "rrhe_attribution_persist";
 
 /**
  * All the attribution identifiers we capture on arrival.
+ * These match standard UTM parameters used by Google Ads and Meta Ads.
  */
 export interface AttributionData {
   utm_source: string | null;
@@ -48,7 +60,7 @@ export interface AttributionData {
   utm_campaign: string | null;
   utm_content: string | null;
   utm_term: string | null;
-  gclid: string | null;      // Google Ads click ID
+  gclid: string | null;      // Google Ads click ID — links clicks to conversions
   fbclid: string | null;     // Meta/Facebook Ads click ID
   landing_page: string;      // The first URL the visitor landed on
   referrer: string | null;   // The referring website (if any)
@@ -58,27 +70,48 @@ export interface AttributionData {
 
 /**
  * Generate a simple random session ID.
- * In production you'd use a UUID library, but this is sufficient for demo.
  */
 function generateSessionId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
 /**
- * Read UTM params and click IDs from the current URL's query string.
- * Captures on first visit, then reads from sessionStorage on subsequent pages.
+ * Capture UTM params, gclid, fbclid from the current URL on first visit.
+ *
+ * Stores in both sessionStorage (tab-scoped) and localStorage (persistent).
+ * On subsequent pages within the same session, returns the cached data.
+ *
+ * ─── GTM NOTE ─────────────────────────────────────────────────────────────
+ * This function runs on every page load via TrackingInit in App.tsx.
+ * GTM can also read these values via Data Layer Variable or Custom JavaScript
+ * Variable that reads from sessionStorage/localStorage.
+ * ──────────────────────────────────────────────────────────────────────────
  */
 export function captureAttribution(): AttributionData {
-  // Check if we already captured attribution this session
-  const stored = sessionStorage.getItem(STORAGE_KEY);
-  if (stored) {
+  // 1. Try sessionStorage first (current tab)
+  const sessionStored = sessionStorage.getItem(SESSION_KEY);
+  if (sessionStored) {
     try {
-      return JSON.parse(stored) as AttributionData;
+      return JSON.parse(sessionStored) as AttributionData;
+    } catch {
+      // Corrupt data — fall through
+    }
+  }
+
+  // 2. Try localStorage as fallback (persists across tabs)
+  const localStored = localStorage.getItem(LOCAL_KEY);
+  if (localStored) {
+    try {
+      const existing = JSON.parse(localStored) as AttributionData;
+      // Re-hydrate sessionStorage from localStorage for this tab
+      sessionStorage.setItem(SESSION_KEY, localStored);
+      return existing;
     } catch {
       // Corrupt data — fall through and re-capture
     }
   }
 
+  // 3. Fresh capture from URL parameters
   const params = new URLSearchParams(window.location.search);
 
   const data: AttributionData = {
@@ -95,8 +128,14 @@ export function captureAttribution(): AttributionData {
     session_id:   generateSessionId(),
   };
 
-  // Persist to sessionStorage so it survives page navigations within the tab
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  const serialized = JSON.stringify(data);
+
+  // Store in sessionStorage (tab-scoped)
+  sessionStorage.setItem(SESSION_KEY, serialized);
+
+  // Store in localStorage (persists across tabs and sessions)
+  // This ensures attribution survives to a /thank-you page opened in new tab
+  localStorage.setItem(LOCAL_KEY, serialized);
 
   if (import.meta.env.DEV) {
     console.groupCollapsed("[Attribution] Captured session attribution");
@@ -109,22 +148,65 @@ export function captureAttribution(): AttributionData {
 
 /**
  * Retrieve the stored attribution data for the current session.
- * Call this when building event payloads to include attribution context.
+ * Checks sessionStorage first, then localStorage as fallback.
  * Returns null if captureAttribution() has not been called yet.
  */
 export function getAttribution(): AttributionData | null {
-  const stored = sessionStorage.getItem(STORAGE_KEY);
-  if (!stored) return null;
-  try {
-    return JSON.parse(stored) as AttributionData;
-  } catch {
-    return null;
+  const sources = [
+    () => sessionStorage.getItem(SESSION_KEY),
+    () => localStorage.getItem(LOCAL_KEY),
+  ];
+
+  for (const getStored of sources) {
+    const stored = getStored();
+    if (stored) {
+      try {
+        return JSON.parse(stored) as AttributionData;
+      } catch {
+        continue;
+      }
+    }
   }
+
+  return null;
+}
+
+/**
+ * Build an object of attribution values suitable for:
+ *   - Injecting as hidden form fields
+ *   - Adding to a POST /track-lead payload
+ *   - Logging to a CRM or analytics platform
+ *
+ * Returns an empty object if no attribution has been captured.
+ *
+ * USAGE IN FORMS:
+ * Call this before form submission and spread the result into your payload.
+ * The server-side /track-lead endpoint will read these from `req.body`.
+ */
+export function getAttributionForForm(): Record<string, string> {
+  const attr = getAttribution();
+  if (!attr) return {};
+
+  const result: Record<string, string> = {};
+
+  // Only include non-null values — avoids sending "null" as a string
+  const fields: (keyof AttributionData)[] = [
+    "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
+    "gclid", "fbclid", "landing_page", "referrer", "session_id", "timestamp",
+  ];
+
+  for (const key of fields) {
+    const value = attr[key];
+    if (value !== null && value !== undefined) {
+      result[key] = String(value);
+    }
+  }
+
+  return result;
 }
 
 /**
  * Check whether this session came from a paid search channel.
- * Useful for showing/hiding "Did you come from Google Ads?" messaging.
  */
 export function isFromPaidSearch(): boolean {
   const attr = getAttribution();
