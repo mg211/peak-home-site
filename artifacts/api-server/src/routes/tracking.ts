@@ -187,6 +187,7 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     raw_payload: payload as Record<string, unknown>,
     visitor_id: rawVisitorId ? toUUID(rawVisitorId) : null,
     session_id: rawSessionId ? toUUID(rawSessionId) : null,
+    is_test: payload.is_test === true,
   };
 
   const parsed = insertLeadSchema.safeParse(candidate);
@@ -305,6 +306,7 @@ router.post("/track-phone", async (req: Request, res: Response) => {
     raw_payload: payload as Record<string, unknown>,
     visitor_id: rawVisitorIdPhone ? toUUID(rawVisitorIdPhone) : null,
     session_id: rawSessionIdPhone ? toUUID(rawSessionIdPhone) : null,
+    is_test: payload.is_test === true,
   };
 
   const parsed = insertLeadSchema.safeParse(candidate);

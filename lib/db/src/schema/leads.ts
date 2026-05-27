@@ -26,7 +26,7 @@
  *   created_at        — server-side timestamp
  */
 
-import { pgTable, serial, text, timestamp, uuid, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, uuid, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -50,6 +50,7 @@ export const leadsTable = pgTable("leads", {
   raw_payload: jsonb("raw_payload"),
   visitor_id: uuid("visitor_id"),
   session_id: uuid("session_id"),
+  is_test: boolean("is_test").notNull().default(false),
   created_at: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

@@ -30,6 +30,7 @@ interface Lead {
   landing_page: string | null;
   visitor_id: string | null;
   session_id: string | null;
+  is_test: boolean | null;
   created_at: string;
 }
 
@@ -273,7 +274,14 @@ function LeadRow({ lead }: { lead: Lead }) {
           {formatDate(lead.created_at)}
         </td>
         <td className="px-4 py-3 font-medium whitespace-nowrap">
-          <Cell value={lead.name} />
+          <span className="inline-flex items-center gap-2">
+            <Cell value={lead.name} />
+            {lead.is_test && (
+              <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded bg-amber-100 text-amber-700 border border-amber-300">
+                test
+              </span>
+            )}
+          </span>
         </td>
         <td className="px-4 py-3 whitespace-nowrap">
           {lead.phone ? (
@@ -376,6 +384,51 @@ export default function AdminLeads() {
   const [search, setSearch] = useState("");
   const [serviceFilter, setServiceFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
+  const [seeding, setSeeding] = useState(false);
+  const [seedMessage, setSeedMessage] = useState<string | null>(null);
+
+  async function reloadLeads() {
+    try {
+      setLoading(true);
+      const res = await fetch("/api/admin/leads", { credentials: "include" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { leads: Lead[]; count: number };
+      setLeads(data.leads);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load leads");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function seedTestLeads() {
+    if (seeding) return;
+    setSeeding(true);
+    setSeedMessage(null);
+    try {
+      const res = await fetch("/api/admin/seed-test-leads", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        passed: number;
+        failed: number;
+        total_leads_after: number;
+      };
+      setSeedMessage(
+        `Seeded ${data.passed}/10 test leads (${data.failed} failed). ${data.total_leads_after} total leads now.`,
+      );
+      await reloadLeads();
+    } catch (err) {
+      setSeedMessage(
+        `Seed failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    } finally {
+      setSeeding(false);
+    }
+  }
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -566,6 +619,14 @@ export default function AdminLeads() {
                 ))}
               </select>
               <button
+                onClick={seedTestLeads}
+                disabled={seeding}
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
+                title="Insert 10 fake test leads (5 form + 5 phone) tagged is_test=true"
+              >
+                {seeding ? "Seeding…" : "Seed test data"}
+              </button>
+              <button
                 onClick={() => downloadCSV(filteredLeads)}
                 className="inline-flex items-center gap-2 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
               >
@@ -586,6 +647,12 @@ export default function AdminLeads() {
                 </svg>
                 Download CSV
               </button>
+            </div>
+          )}
+
+          {seedMessage && (
+            <div className="mb-4 rounded-md border border-border bg-muted/30 px-4 py-2 text-sm text-foreground">
+              {seedMessage}
             </div>
           )}
 

@@ -3,6 +3,7 @@ import healthRouter from "./health";
 import trackingRouter from "./tracking";
 import leadsRouter from "./leads";
 import adminRouter from "./admin";
+import adminSeedRouter from "./admin-seed";
 import authRouter from "./auth";
 import auditRouter from "./audit";
 import auditWebhooksRouter from "./audit-webhooks";
@@ -30,6 +31,12 @@ router.use(leadsRouter);
  * GET /api/admin/{overview,feed,campaigns,landing-pages,sessions,sources}
  */
 router.use(adminRouter);
+
+/**
+ * Admin seed action — POST /api/admin/seed-test-leads
+ * Inserts 10 test leads (5 form + 5 phone) tagged is_test=true.
+ */
+router.use(adminSeedRouter);
 
 /**
  * Audit webhook + tracking endpoints (public, must be registered BEFORE
