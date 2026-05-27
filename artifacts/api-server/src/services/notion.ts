@@ -2,78 +2,59 @@
  * Notion CRM Forwarding Service
  * ==============================
  *
- * Optionally forwards each new lead into a Notion database so the team
- * can manage follow-ups in Notion like a lightweight CRM.
+ * Forwards each new lead into the "Rapid Response Leads" Notion database
+ * via the Replit Notion connector. Auth headers (and the Notion-Version
+ * header) are injected automatically by the connector proxy — no API key
+ * is read from env vars.
  *
  * CONFIGURATION:
- *   NOTION_API_KEY      — Internal integration secret (starts with "secret_...")
- *   NOTION_DATABASE_ID  — Target database id (UUID, with or without dashes)
+ *   NOTION_LEADS_DATABASE_ID — UUID of the target database. Created and
+ *                              printed by `scripts/bootstrap-notion-db.mjs`.
  *
- * If either env var is missing this module logs a one-line "skipped"
- * message and returns cleanly — so the rest of the system keeps working
- * even when Notion isn't wired up.
+ * If the database id is missing, or the Notion connector isn't reachable,
+ * this module logs a one-line "skipped" message and returns cleanly so the
+ * rest of the system keeps working.
  *
- * NOTION DATABASE SCHEMA EXPECTED:
- *   Name        (Title)
- *   Phone       (Phone / Text)
- *   Service     (Text / Select)
- *   Lead Source (Text)            ← utm_source
- *   Campaign    (Text)            ← utm_campaign
- *   Created At  (Date)
- *
- * Property names must match exactly — Notion's API matches by name, not id.
+ * The Notion database schema is defined in `notion-schema.ts` and shared
+ * with the bootstrap script — so the columns the script creates and the
+ * columns this writer expects can never drift apart.
  */
 
+import { ReplitConnectors } from "@replit/connectors-sdk";
 import { logger } from "../lib/logger";
 import type { Lead } from "@workspace/db";
+import { LEAD_PROP } from "./notion-schema.js";
 
-const NOTION_API_VERSION = "2022-06-28";
-const NOTION_PAGES_ENDPOINT = "https://api.notion.com/v1/pages";
+const connectors = new ReplitConnectors();
 
-interface NotionConfig {
-  apiKey: string;
-  databaseId: string;
+function richText(value: string | null | undefined) {
+  return { rich_text: value ? [{ text: { content: value } }] : [] };
+}
+
+function selectOrNull(value: string | null | undefined) {
+  return value ? { select: { name: value } } : { select: null };
 }
 
 /**
- * Read Notion credentials from the environment. Returns null if either
- * is missing, so callers can short-circuit cleanly.
+ * Build the Notion `properties` payload for a single lead row.
  */
-function getNotionConfig(): NotionConfig | null {
-  const apiKey = process.env["NOTION_API_KEY"];
-  const databaseId = process.env["NOTION_DATABASE_ID"];
-  if (!apiKey || !databaseId) {
-    return null;
-  }
-  return { apiKey, databaseId };
-}
-
-/**
- * Build the request body for creating a Notion page (row) in the leads
- * database. Each property maps a lead column to a Notion property.
- */
-function buildNotionPagePayload(lead: Lead, databaseId: string) {
+function buildProperties(lead: Lead) {
   return {
-    parent: { database_id: databaseId },
-    properties: {
-      Name: {
-        title: [{ text: { content: lead.name ?? "Unknown" } }],
-      },
-      Phone: {
-        rich_text: [{ text: { content: lead.phone ?? "" } }],
-      },
-      Service: {
-        rich_text: [{ text: { content: lead.service ?? "" } }],
-      },
-      "Lead Source": {
-        rich_text: [{ text: { content: lead.utm_source ?? "direct" } }],
-      },
-      Campaign: {
-        rich_text: [{ text: { content: lead.utm_campaign ?? "" } }],
-      },
-      "Created At": {
-        date: { start: lead.created_at.toISOString() },
-      },
+    [LEAD_PROP.name]: {
+      title: [{ text: { content: lead.name ?? "Unknown" } }],
+    },
+    [LEAD_PROP.phone]: { phone_number: lead.phone ?? null },
+    [LEAD_PROP.email]: { email: lead.email ?? null },
+    [LEAD_PROP.service]: selectOrNull(lead.service),
+    [LEAD_PROP.message]: richText(lead.message),
+    [LEAD_PROP.pageUrl]: { url: lead.page_url ?? null },
+    [LEAD_PROP.utmSource]: selectOrNull(lead.utm_source),
+    [LEAD_PROP.utmMedium]: selectOrNull(lead.utm_medium),
+    [LEAD_PROP.utmCampaign]: richText(lead.utm_campaign),
+    [LEAD_PROP.gclid]: richText(lead.gclid),
+    [LEAD_PROP.fbclid]: richText(lead.fbclid),
+    [LEAD_PROP.createdAt]: {
+      date: { start: lead.created_at.toISOString() },
     },
   };
 }
@@ -86,21 +67,23 @@ function buildNotionPagePayload(lead: Lead, databaseId: string) {
  * are logged, never thrown.
  */
 export async function sendLeadToNotion(lead: Lead): Promise<void> {
-  const config = getNotionConfig();
-  if (!config) {
-    logger.info({ lead_id: lead.id }, "Notion sync skipped — credentials not configured");
+  const databaseId = process.env["NOTION_LEADS_DATABASE_ID"];
+  if (!databaseId) {
+    logger.info(
+      { lead_id: lead.id },
+      "Notion sync skipped — NOTION_LEADS_DATABASE_ID not set"
+    );
     return;
   }
 
   try {
-    const response = await fetch(NOTION_PAGES_ENDPOINT, {
+    const response = await connectors.proxy("notion", "/v1/pages", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Notion-Version": NOTION_API_VERSION,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(buildNotionPagePayload(lead, config.databaseId)),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        parent: { database_id: databaseId },
+        properties: buildProperties(lead),
+      }),
     });
 
     if (!response.ok) {
@@ -114,6 +97,14 @@ export async function sendLeadToNotion(lead: Lead): Promise<void> {
 
     logger.info({ lead_id: lead.id }, "Notion sync succeeded");
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.includes("connector") || message.includes("identity")) {
+      logger.info(
+        { lead_id: lead.id, err: message },
+        "Notion sync skipped — connector not available"
+      );
+      return;
+    }
     logger.error({ err, lead_id: lead.id }, "Notion sync threw an error");
   }
 }
