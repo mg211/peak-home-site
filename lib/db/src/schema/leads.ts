@@ -1,0 +1,53 @@
+/**
+ * Leads Table — Lead Capture / Mini-CRM Schema
+ * =============================================
+ *
+ * Every form submission on the marketing site lands here. Each row is a
+ * potential customer with full marketing attribution attached so we can
+ * answer "which campaign produced this lead?"
+ *
+ * Columns:
+ *   id           — auto-incrementing primary key
+ *   name         — visitor name (combined first + last from forms)
+ *   phone        — visitor phone number
+ *   email        — optional, only the long contact form collects it
+ *   service      — what the visitor is asking about (hvac / electrical / emergency / etc.)
+ *   message      — free-text message from the form
+ *   page_url     — the page the form was submitted from
+ *   utm_source   — paid traffic source (google, facebook, ...)
+ *   utm_medium   — channel medium (cpc, organic, email, ...)
+ *   utm_campaign — campaign name
+ *   gclid        — Google Ads click id
+ *   fbclid       — Facebook/Meta click id
+ *   created_at   — server-side timestamp
+ */
+
+import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const leadsTable = pgTable("leads", {
+  id: serial("id").primaryKey(),
+  name: text("name"),
+  phone: text("phone"),
+  email: text("email"),
+  service: text("service"),
+  message: text("message"),
+  page_url: text("page_url"),
+  utm_source: text("utm_source"),
+  utm_medium: text("utm_medium"),
+  utm_campaign: text("utm_campaign"),
+  gclid: text("gclid"),
+  fbclid: text("fbclid"),
+  created_at: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const insertLeadSchema = createInsertSchema(leadsTable).omit({
+  id: true,
+  created_at: true,
+});
+
+export type InsertLead = z.infer<typeof insertLeadSchema>;
+export type Lead = typeof leadsTable.$inferSelect;
