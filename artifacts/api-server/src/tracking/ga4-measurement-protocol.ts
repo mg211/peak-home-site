@@ -96,26 +96,21 @@ export async function sendToGA4MeasurementProtocol(
     return { success: true };
   }
 
-  // ─── REAL IMPLEMENTATION (uncomment when ready) ───────────────────────────
-  //
-  // const url = `${GA4_MP_ENDPOINT}?measurement_id=${GA4_MEASUREMENT_ID}&api_secret=${GA4_API_SECRET}`;
-  //
-  // const response = await fetch(url, {
-  //   method: "POST",
-  //   headers: { "Content-Type": "application/json" },
-  //   body: JSON.stringify(payload),
-  // });
-  //
-  // if (!response.ok) {
-  //   const text = await response.text();
-  //   console.error("[GA4 MP] Error response:", response.status, text);
-  //   return { success: false, status: response.status, error: text };
-  // }
-  //
-  // return { success: true, status: response.status };
-  // ─────────────────────────────────────────────────────────────────────────
+  const url = `${GA4_MP_ENDPOINT}?measurement_id=${GA4_MEASUREMENT_ID}&api_secret=${GA4_API_SECRET}`;
 
-  return { success: true };
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    console.error("[GA4 MP] Error response:", response.status, text);
+    return { success: false, status: response.status, error: text };
+  }
+
+  return { success: true, status: response.status };
 }
 
 /**
