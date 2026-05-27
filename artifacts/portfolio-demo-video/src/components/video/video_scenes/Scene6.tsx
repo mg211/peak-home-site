@@ -20,25 +20,31 @@ const edge = (r: Rect, side: 'top' | 'bottom' | 'left' | 'right', t = 0.5) => {
   }
 };
 
-// All x-positions include a +60px left inset so the overall composition
-// (leftmost channel bubble at x=80 → rightmost businesses card edge at
-// x=950) is centered within the 980px stage with a balanced ~30px gutter
-// on each side.
+// Composition is centered in the 980px stage: leftmost element
+// (channel bubbles at x=55) and rightmost edge (businesses card at
+// x=735+190=925) leave equal ~55px gutters on both sides. The form &
+// call inbound bubbles below the leads card stay symmetric around
+// stage center (490): form spans 335–475 (center 405), call spans
+// 645–785 (center 715), averaging exactly 560 — adjusted around the
+// leads-card center.
 const cards = {
-  tracking: { x: 270, y: 210, w: 190, h: 96 } as Rect,
-  leads: { x: 490, y: 410, w: 190, h: 96 } as Rect,
-  businesses: { x: 760, y: 210, w: 190, h: 96 } as Rect,
+  tracking: { x: 245, y: 210, w: 190, h: 96 } as Rect,
+  leads: { x: 465, y: 410, w: 190, h: 96 } as Rect,
+  businesses: { x: 735, y: 210, w: 190, h: 96 } as Rect,
 };
 
 const channels = [
-  { id: 'paid', label: 'Paid Social', rect: { x: 80, y: 140, w: 140, h: 44 } as Rect, dim: false },
-  { id: 'organic', label: 'Organic', rect: { x: 80, y: 218, w: 140, h: 44 } as Rect, dim: false },
-  { id: 'more', label: '+ More', rect: { x: 80, y: 296, w: 140, h: 44 } as Rect, dim: true },
+  { id: 'paid', label: 'Paid Social', rect: { x: 55, y: 140, w: 140, h: 44 } as Rect, dim: false },
+  { id: 'organic', label: 'Organic', rect: { x: 55, y: 218, w: 140, h: 44 } as Rect, dim: false },
+  { id: 'more', label: '+ More', rect: { x: 55, y: 296, w: 140, h: 44 } as Rect, dim: true },
 ];
 
+// Inbound source bubbles are placed symmetrically around the leads
+// card center (465 + 190/2 = 560): form ends 80px left of center,
+// call starts 80px right of center.
 const inboundSources = [
-  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 360, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
-  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 670, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
+  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 340, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
+  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 640, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
 ];
 
 const quadPath = (
@@ -308,7 +314,7 @@ export function Scene6() {
               MVP Verified
             </motion.div>
             <p className="text-sm text-gray-500 font-mono tracking-tight">
-              Built by @your_handle · Paid Media Analyst
+              Built by Maurice Gibson · Paid Media Analyst
             </p>
           </motion.div>
         )}
