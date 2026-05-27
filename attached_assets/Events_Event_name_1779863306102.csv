@@ -1,0 +1,16 @@
+# ----------------------------------------
+# Events: Event name
+# Account: Rapid Response 
+# Property: RR GA4 Config Tag
+# ----------------------------------------
+# 
+# All Users
+# Start date: 20260524
+# End date: 20260527
+Event name,Event count,Total users,Event count per active user,Total revenue
+page_view,34,9,3.7777777777777777,0
+session_start,11,9,1.2222222222222223,0
+first_visit,9,9,1,0
+user_engagement,7,3,2.3333333333333335,0
+scroll,5,2,2.5,0
+form_start,1,1,1,0
