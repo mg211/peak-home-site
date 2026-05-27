@@ -85,7 +85,9 @@ function buildSMSBody(lead: Lead, eventType: LeadEventType): string {
   const name = lead.name ?? "Unknown";
   const phone = lead.phone ?? "no phone";
   const service = lead.service ? ` (${lead.service})` : "";
-  return `${urgent}${type}: ${name}, ${phone}${service}. Lead #${lead.id} rapidresponseatl.com/admin/leads`;
+  const page = lead.landing_page ?? lead.page_url;
+  const pageStr = page ? ` Page: ${page}.` : "";
+  return `${urgent}${type}: ${name}, ${phone}${service}.${pageStr} Lead #${lead.id} rapidresponseatl.com/admin/leads`;
 }
 
 // ─── SendGrid sub-sender ─────────────────────────────────────────────────────
@@ -148,7 +150,7 @@ async function sendSMS(lead: Lead, eventType: LeadEventType): Promise<void> {
     return;
   }
 
-  const body = buildSMSBody(lead, eventType);
+  const body = buildSMSBody(lead, eventType).slice(0, 1600); // Twilio max
   const credentials = Buffer.from(`${accountSid}:${authToken}`).toString("base64");
 
   try {
