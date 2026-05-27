@@ -126,13 +126,128 @@ router.post("/audit/discover", async (req: Request, res: Response) => {
   }
 });
 
+// ─── Seed-all background job machinery ──────────────────────────────────
+//
+// Seeding fans 24 Google Places queries out sequentially, which can take
+// 30s+. Rather than blocking the HTTP response, we kick the work off in
+// the background and let the dashboard poll a job snapshot for per-leg
+// progress, failure reasons, and cancel/retry affordances.
+
+type LegStatus = "pending" | "running" | "done" | "failed" | "cancelled";
+
+interface SeedLeg {
+  msa: Msa;
+  vertical: Vertical;
+  status: LegStatus;
+  discovered: number;
+  error?: string;
+  started_at?: string;
+  finished_at?: string;
+}
+
+interface SeedJob {
+  id: string;
+  state: "running" | "done" | "cancelled";
+  created_at: string;
+  finished_at?: string;
+  configured: boolean;
+  limit: number;
+  legs: SeedLeg[];
+  cancelled: boolean;
+  total_discovered: number;
+}
+
+const seedJobs = new Map<string, SeedJob>();
+
+function pruneSeedJobs() {
+  // Keep finished jobs around for an hour so a slow client can still read
+  // the final state, then evict.
+  const cutoff = Date.now() - 60 * 60 * 1000;
+  for (const [id, j] of seedJobs) {
+    if (j.state !== "running" && new Date(j.created_at).getTime() < cutoff) {
+      seedJobs.delete(id);
+    }
+  }
+}
+
+function snapshotSeedJob(job: SeedJob): SeedJob {
+  return {
+    ...job,
+    legs: job.legs.map((l) => ({ ...l })),
+  };
+}
+
+async function runDiscoveryLeg(
+  msa: Msa,
+  vertical: Vertical,
+  limit: number,
+): Promise<{ discovered: number; error?: string }> {
+  try {
+    const city = MSA_SEED_CITIES[msa];
+    const places = await searchNearby(city, vertical, "GA", limit);
+    let count = 0;
+    for (const p of places) {
+      const business = await upsertBusinessFromPlace({
+        name: p.name,
+        vertical,
+        city,
+        msa,
+        website_url: p.website ?? null,
+        phone:
+          p.formatted_phone_number ?? p.international_phone_number ?? null,
+        gbp_place_id: p.place_id,
+        rating: p.rating ?? null,
+        review_count: p.user_ratings_total ?? null,
+        lat: p.geometry?.location?.lat ?? null,
+        lng: p.geometry?.location?.lng ?? null,
+      });
+      await db.insert(rawSignalsTable).values({
+        business_id: business.id,
+        source: "google_places",
+        payload: p as unknown as Record<string, unknown>,
+        expires_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+      });
+      await enqueueFullAudit(business.id);
+      count++;
+    }
+    return { discovered: count };
+  } catch (err) {
+    logger.error({ err, msa, vertical }, "[audit] discovery leg failed");
+    return { discovered: 0, error: (err as Error).message };
+  }
+}
+
+async function processSeedJob(job: SeedJob): Promise<void> {
+  for (const leg of job.legs) {
+    if (job.cancelled) {
+      if (leg.status === "pending") leg.status = "cancelled";
+      continue;
+    }
+    // Skip anything that isn't still pending — a leg may have been
+    // individually cancelled, or retried out-of-band by the dashboard
+    // while we were processing earlier legs.
+    if (leg.status !== "pending") continue;
+    leg.status = "running";
+    leg.started_at = new Date().toISOString();
+    const r = await runDiscoveryLeg(leg.msa, leg.vertical, job.limit);
+    leg.discovered = r.discovered;
+    if (r.error) {
+      leg.status = "failed";
+      leg.error = r.error;
+    } else {
+      leg.status = "done";
+      job.total_discovered += r.discovered;
+    }
+    leg.finished_at = new Date().toISOString();
+  }
+  job.state = job.cancelled ? "cancelled" : "done";
+  job.finished_at = new Date().toISOString();
+}
+
 // ─── POST /audit/discover/seed-all ──────────────────────────────────────
 //
-// Convenience endpoint that fans discovery out across every vertical in
-// every priority MSA. Each (msa, vertical) pair is run sequentially so we
-// don't blow past Google Places rate limits, but the HTTP response returns
-// as soon as scheduling is done — discovery itself happens inline (each
-// pair calls Places once and enqueues per-business audit jobs).
+// Starts a background seeding job and returns the initial job snapshot.
+// The client polls GET /audit/discover/seed-all/:id for live progress.
 router.post(
   "/audit/discover/seed-all",
   async (req: Request, res: Response) => {
@@ -153,73 +268,214 @@ router.post(
       return;
     }
 
-    const results: Array<{
-      msa: Msa;
-      vertical: Vertical;
-      discovered: number;
-      error?: string;
-    }> = [];
-    let totalDiscovered = 0;
+    pruneSeedJobs();
 
+    const legs: SeedLeg[] = [];
     for (const msa of targetMsas) {
-      const city = MSA_SEED_CITIES[msa];
       for (const vertical of VERTICALS) {
-        try {
-          const places = await searchNearby(
-            city,
-            vertical,
-            "GA",
-            perVerticalLimit,
-          );
-          let count = 0;
-          for (const p of places) {
-            const business = await upsertBusinessFromPlace({
-              name: p.name,
-              vertical,
-              city,
-              msa,
-              website_url: p.website ?? null,
-              phone:
-                p.formatted_phone_number ?? p.international_phone_number ?? null,
-              gbp_place_id: p.place_id,
-              rating: p.rating ?? null,
-              review_count: p.user_ratings_total ?? null,
-              lat: p.geometry?.location?.lat ?? null,
-              lng: p.geometry?.location?.lng ?? null,
-            });
-            await db.insert(rawSignalsTable).values({
-              business_id: business.id,
-              source: "google_places",
-              payload: p as unknown as Record<string, unknown>,
-              expires_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-            });
-            await enqueueFullAudit(business.id);
-            count++;
-          }
-          totalDiscovered += count;
-          results.push({ msa, vertical, discovered: count });
-        } catch (err) {
-          logger.error(
-            { err, msa, vertical },
-            "[audit] seed-all leg failed",
-          );
-          results.push({
-            msa,
-            vertical,
-            discovered: 0,
-            error: (err as Error).message,
-          });
-        }
+        legs.push({ msa, vertical, status: "pending", discovered: 0 });
       }
     }
 
-    res.json({
-      discovered: totalDiscovered,
-      legs: results,
+    const job: SeedJob = {
+      id: (globalThis.crypto?.randomUUID?.() ??
+        `seed_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`),
+      state: "running",
+      created_at: new Date().toISOString(),
       configured: Boolean(process.env["GOOGLE_PLACES_API_KEY"]),
+      limit: perVerticalLimit,
+      legs,
+      cancelled: false,
+      total_discovered: 0,
+    };
+    seedJobs.set(job.id, job);
+
+    // Fire-and-forget. Errors inside processSeedJob are caught per-leg.
+    void processSeedJob(job).catch((err) => {
+      logger.error({ err, jobId: job.id }, "[audit] seed job crashed");
+      job.state = "done";
+      job.finished_at = new Date().toISOString();
     });
+
+    res.json(snapshotSeedJob(job));
   },
 );
+
+// ─── GET /audit/discover/seed-all/:id ───────────────────────────────────
+
+router.get(
+  "/audit/discover/seed-all/:id",
+  (req: Request, res: Response) => {
+    const id = req.params["id"] as string;
+    const job = seedJobs.get(id);
+    if (!job) {
+      res.status(404).json({ error: "Seed job not found or expired" });
+      return;
+    }
+    res.json(snapshotSeedJob(job));
+  },
+);
+
+// ─── POST /audit/discover/seed-all/:id/cancel ───────────────────────────
+
+router.post(
+  "/audit/discover/seed-all/:id/cancel",
+  (req: Request, res: Response) => {
+    pruneSeedJobs();
+    const id = req.params["id"] as string;
+    const job = seedJobs.get(id);
+    if (!job) {
+      res.status(404).json({ error: "Seed job not found or expired" });
+      return;
+    }
+    if (job.state === "running") {
+      job.cancelled = true;
+    }
+    res.json(snapshotSeedJob(job));
+  },
+);
+
+// ─── POST /audit/discover/seed-all/:id/legs/:msa/:vertical/cancel ───────
+//
+// Cancel a single still-pending leg without halting the rest of the job.
+// A leg that is already running, done, failed, or cancelled is left as-is
+// (we can't safely abort an in-flight Places request mid-call).
+
+router.post(
+  "/audit/discover/seed-all/:id/legs/:msa/:vertical/cancel",
+  (req: Request, res: Response) => {
+    const id = req.params["id"] as string;
+    const msa = req.params["msa"] as string;
+    const vertical = req.params["vertical"] as string;
+    const job = seedJobs.get(id);
+    if (!job) {
+      res.status(404).json({ error: "Seed job not found or expired" });
+      return;
+    }
+    const leg = job.legs.find(
+      (l) => l.msa === msa && l.vertical === vertical,
+    );
+    if (!leg) {
+      res.status(404).json({ error: "Leg not found" });
+      return;
+    }
+    if (leg.status === "pending") {
+      leg.status = "cancelled";
+      leg.finished_at = new Date().toISOString();
+    }
+    res.json(snapshotSeedJob(job));
+  },
+);
+
+// ─── POST /audit/discover/seed-all/:id/legs/:msa/:vertical/retry ────────
+//
+// Re-run a single leg inside an existing job and update the job snapshot
+// so the dashboard's progress card stays consistent. Used by the per-leg
+// retry button.
+
+router.post(
+  "/audit/discover/seed-all/:id/legs/:msa/:vertical/retry",
+  async (req: Request, res: Response) => {
+    const id = req.params["id"] as string;
+    const msaParam = req.params["msa"] as string;
+    const verticalParam = req.params["vertical"] as string;
+    const job = seedJobs.get(id);
+    if (!job) {
+      res.status(404).json({ error: "Seed job not found or expired" });
+      return;
+    }
+    if (!(MSAS as readonly string[]).includes(msaParam)) {
+      res.status(400).json({ error: "invalid msa" });
+      return;
+    }
+    if (!VERTICALS.includes(verticalParam as Vertical)) {
+      res.status(400).json({ error: "invalid vertical" });
+      return;
+    }
+    const leg = job.legs.find(
+      (l) => l.msa === msaParam && l.vertical === verticalParam,
+    );
+    if (!leg) {
+      res.status(404).json({ error: "Leg not found" });
+      return;
+    }
+    if (leg.status === "running" || leg.status === "pending") {
+      res.status(409).json({
+        error:
+          leg.status === "running"
+            ? "Leg is already running"
+            : "Leg is still queued — wait for the job to reach it",
+      });
+      return;
+    }
+
+    // Roll back the previous result, mark running, re-execute.
+    if (leg.status === "done") {
+      job.total_discovered = Math.max(
+        0,
+        job.total_discovered - leg.discovered,
+      );
+    }
+    leg.status = "running";
+    leg.discovered = 0;
+    leg.error = undefined;
+    leg.started_at = new Date().toISOString();
+    leg.finished_at = undefined;
+
+    const r = await runDiscoveryLeg(
+      msaParam as Msa,
+      verticalParam as Vertical,
+      job.limit,
+    );
+    leg.discovered = r.discovered;
+    if (r.error) {
+      leg.status = "failed";
+      leg.error = r.error;
+    } else {
+      leg.status = "done";
+      job.total_discovered += r.discovered;
+    }
+    leg.finished_at = new Date().toISOString();
+
+    res.json(snapshotSeedJob(job));
+  },
+);
+
+// ─── POST /audit/discover/leg ───────────────────────────────────────────
+//
+// Run a single (msa, vertical) leg synchronously, outside any job
+// context. Kept for ad-hoc one-off discovery from tooling/scripts.
+router.post("/audit/discover/leg", async (req: Request, res: Response) => {
+  const { msa, vertical, limit } = req.body as {
+    msa?: string;
+    vertical?: string;
+    limit?: number;
+  };
+  if (!msa || !(MSAS as readonly string[]).includes(msa)) {
+    res
+      .status(400)
+      .json({ error: `msa must be one of: ${MSAS.join(", ")}` });
+    return;
+  }
+  if (!vertical || !VERTICALS.includes(vertical as Vertical)) {
+    res
+      .status(400)
+      .json({ error: `vertical must be one of: ${VERTICALS.join(", ")}` });
+    return;
+  }
+  const perLimit = Math.min(
+    typeof limit === "number" && limit > 0 ? limit : 10,
+    20,
+  );
+  const r = await runDiscoveryLeg(msa as Msa, vertical as Vertical, perLimit);
+  res.json({
+    msa,
+    vertical,
+    discovered: r.discovered,
+    error: r.error,
+    configured: Boolean(process.env["GOOGLE_PLACES_API_KEY"]),
+  });
+});
 
 // ─── GET /audit/businesses ──────────────────────────────────────────────
 

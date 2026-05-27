@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -127,33 +127,149 @@ export default function DashboardPage() {
       }),
   });
 
-  const seedAll = useMutation({
+  // ── Seed-all progress (background job + polling) ────────────────────
+  type SeedLeg = {
+    msa: string;
+    vertical: string;
+    status: "pending" | "running" | "done" | "failed" | "cancelled";
+    discovered: number;
+    error?: string;
+    started_at?: string;
+    finished_at?: string;
+  };
+  type SeedJob = {
+    id: string;
+    state: "running" | "done" | "cancelled";
+    created_at: string;
+    finished_at?: string;
+    configured: boolean;
+    limit: number;
+    legs: SeedLeg[];
+    cancelled: boolean;
+    total_discovered: number;
+  };
+
+  const [seedJobId, setSeedJobId] = useState<string | null>(null);
+  const lastToastedJobRef = useRef<string | null>(null);
+
+  const startSeed = useMutation({
     mutationFn: () =>
-      api.post<{
-        discovered: number;
-        configured: boolean;
-        legs: Array<{ msa: string; vertical: string; discovered: number; error?: string }>;
-      }>("/audit/discover/seed-all", { limit: discoverLimit }),
-    onSuccess: (r) => {
-      const failed = r.legs.filter((l) => l.error).length;
-      toast({
-        title: `Seeded ${r.discovered} businesses across ${r.legs.length} legs`,
-        description: r.configured
-          ? failed > 0
-            ? `${failed} leg(s) failed — check server logs`
-            : "Audit jobs enqueued for Atlanta + Augusta"
-          : "GOOGLE_PLACES_API_KEY not set — no real results",
-        variant: failed > 0 ? "destructive" : "default",
-      });
-      qc.invalidateQueries({ queryKey: ["businesses"] });
+      api.post<SeedJob>("/audit/discover/seed-all", { limit: discoverLimit }),
+    onSuccess: (j) => {
+      setSeedJobId(j.id);
+      lastToastedJobRef.current = null;
+      if (!j.configured) {
+        toast({
+          title: "Seeding started",
+          description:
+            "GOOGLE_PLACES_API_KEY not set — legs will return zero results",
+        });
+      }
     },
     onError: (e: Error) =>
       toast({
-        title: "Seed failed",
+        title: "Seed failed to start",
         description: e.message,
         variant: "destructive",
       }),
   });
+
+  const seedJobQuery = useQuery({
+    queryKey: ["seed-job", seedJobId],
+    enabled: !!seedJobId,
+    queryFn: () => api.get<SeedJob>(`/audit/discover/seed-all/${seedJobId}`),
+    refetchInterval: (q) => {
+      const d = q.state.data as SeedJob | undefined;
+      return d && d.state === "running" ? 1000 : false;
+    },
+  });
+
+  const cancelSeed = useMutation({
+    mutationFn: () =>
+      api.post<SeedJob>(
+        `/audit/discover/seed-all/${seedJobId}/cancel`,
+        {},
+      ),
+    onSuccess: (j) => {
+      qc.setQueryData(["seed-job", seedJobId], j);
+    },
+  });
+
+  const retryLeg = useMutation({
+    mutationFn: (leg: { msa: string; vertical: string }) =>
+      api.post<SeedJob>(
+        `/audit/discover/seed-all/${seedJobId}/legs/${leg.msa}/${leg.vertical}/retry`,
+        {},
+      ),
+    onSuccess: (j, vars) => {
+      qc.setQueryData(["seed-job", seedJobId], j);
+      const updated = j.legs.find(
+        (l) => l.msa === vars.msa && l.vertical === vars.vertical,
+      );
+      if (updated?.error) {
+        toast({
+          title: `${vars.msa} · ${vars.vertical} retry failed`,
+          description: updated.error,
+          variant: "destructive",
+        });
+      } else if (updated) {
+        toast({
+          title: `${vars.msa} · ${vars.vertical} retried`,
+          description: `Discovered ${updated.discovered} businesses`,
+        });
+        qc.invalidateQueries({ queryKey: ["businesses"] });
+      }
+    },
+    onError: (e: Error) =>
+      toast({
+        title: "Retry failed",
+        description: e.message,
+        variant: "destructive",
+      }),
+  });
+
+  const cancelLeg = useMutation({
+    mutationFn: (leg: { msa: string; vertical: string }) =>
+      api.post<SeedJob>(
+        `/audit/discover/seed-all/${seedJobId}/legs/${leg.msa}/${leg.vertical}/cancel`,
+        {},
+      ),
+    onSuccess: (j) => {
+      qc.setQueryData(["seed-job", seedJobId], j);
+    },
+  });
+
+  const seedJob = seedJobQuery.data;
+  const seedDone = seedJob?.legs.filter((l) =>
+    ["done", "failed", "cancelled"].includes(l.status),
+  ).length ?? 0;
+  const seedFailed = seedJob?.legs.filter((l) => l.status === "failed") ?? [];
+  const seedRunningLeg = seedJob?.legs.find((l) => l.status === "running");
+  const seedInProgress =
+    startSeed.isPending || seedJob?.state === "running";
+
+  // When the job finishes, refresh the businesses list + show a summary
+  // toast (once per job).
+  useEffect(() => {
+    if (!seedJob || seedJob.state === "running") return;
+    if (lastToastedJobRef.current === seedJob.id) return;
+    lastToastedJobRef.current = seedJob.id;
+    qc.invalidateQueries({ queryKey: ["businesses"] });
+    const failed = seedJob.legs.filter((l) => l.status === "failed").length;
+    toast({
+      title:
+        seedJob.state === "cancelled"
+          ? `Seed cancelled — ${seedJob.total_discovered} businesses`
+          : `Seeded ${seedJob.total_discovered} businesses across ${seedJob.legs.length} legs`,
+      description:
+        failed > 0
+          ? `${failed} leg(s) failed — see list below`
+          : seedJob.configured
+            ? "Audit jobs enqueued"
+            : "GOOGLE_PLACES_API_KEY not set — no real results",
+      variant: failed > 0 ? "destructive" : "default",
+    });
+  }, [seedJob, qc, toast]);
 
   const rows = query.data?.items ?? [];
   const stats = useMemo(() => {
@@ -224,18 +340,155 @@ export default function DashboardPage() {
           <Button
             type="button"
             variant="secondary"
-            onClick={() => seedAll.mutate()}
-            disabled={seedAll.isPending}
+            onClick={() => startSeed.mutate()}
+            disabled={seedInProgress}
             data-testid="button-seed-all"
             title="Run discovery across all 12 verticals in Atlanta + Augusta"
           >
-            {seedAll.isPending ? "Seeding…" : "Seed Atlanta + Augusta"}
+            {seedInProgress ? "Seeding…" : "Seed Atlanta + Augusta"}
           </Button>
+          {seedJob?.state === "running" && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => cancelSeed.mutate()}
+              disabled={cancelSeed.isPending || seedJob.cancelled}
+              data-testid="button-cancel-seed"
+            >
+              {seedJob.cancelled ? "Cancelling…" : "Cancel"}
+            </Button>
+          )}
         </div>
         <p className="text-xs text-muted-foreground">
           Seeding runs all 12 verticals × 2 metros (24 Places queries). Use the
           Limit field above to cap businesses per leg.
         </p>
+
+        {seedJob && (
+          <div
+            className="border rounded-md p-3 space-y-2 bg-muted/30"
+            data-testid="seed-progress"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div>
+                <span className="font-medium" data-testid="text-seed-summary">
+                  {seedDone} / {seedJob.legs.length} legs done
+                </span>{" "}
+                <span className="text-muted-foreground">
+                  · {seedJob.total_discovered} businesses so far
+                  {seedFailed.length > 0 && (
+                    <span className="text-rose-600">
+                      {" "}
+                      · {seedFailed.length} failed
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {seedJob.state === "running" ? (
+                  seedRunningLeg ? (
+                    <span data-testid="text-seed-current">
+                      Running: {seedRunningLeg.msa} · {seedRunningLeg.vertical}…
+                    </span>
+                  ) : (
+                    "Starting…"
+                  )
+                ) : seedJob.state === "cancelled" ? (
+                  "Cancelled"
+                ) : (
+                  "Done"
+                )}
+              </div>
+            </div>
+            <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 transition-all"
+                style={{
+                  width: `${(seedDone / Math.max(seedJob.legs.length, 1)) * 100}%`,
+                }}
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {seedJob.legs.map((leg) => {
+                const key = `${leg.msa}-${leg.vertical}`;
+                const cls =
+                  leg.status === "done"
+                    ? "bg-emerald-100 text-emerald-700 border-emerald-300"
+                    : leg.status === "running"
+                      ? "bg-blue-100 text-blue-700 border-blue-300 animate-pulse"
+                      : leg.status === "failed"
+                        ? "bg-rose-100 text-rose-700 border-rose-300"
+                        : leg.status === "cancelled"
+                          ? "bg-muted text-muted-foreground border-muted-foreground/20"
+                          : "bg-background text-muted-foreground border-muted-foreground/20";
+                return (
+                  <div
+                    key={key}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] ${cls}`}
+                    data-testid={`seed-leg-${key}`}
+                    title={leg.error ?? leg.status}
+                  >
+                    <span>
+                      {leg.msa.replace("metro_", "")} · {leg.vertical}
+                    </span>
+                    {leg.status === "done" && (
+                      <span className="font-semibold">
+                        {leg.discovered}
+                      </span>
+                    )}
+                    {(leg.status === "failed" ||
+                      (leg.status === "done" && seedJob.state !== "running") ||
+                      (leg.status === "cancelled" &&
+                        seedJob.state !== "running")) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          retryLeg.mutate({
+                            msa: leg.msa,
+                            vertical: leg.vertical,
+                          })
+                        }
+                        disabled={retryLeg.isPending}
+                        className="underline hover:no-underline disabled:opacity-50"
+                        data-testid={`button-retry-${key}`}
+                      >
+                        retry
+                      </button>
+                    )}
+                    {leg.status === "pending" && seedJob.state === "running" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          cancelLeg.mutate({
+                            msa: leg.msa,
+                            vertical: leg.vertical,
+                          })
+                        }
+                        disabled={cancelLeg.isPending}
+                        className="underline hover:no-underline disabled:opacity-50"
+                        data-testid={`button-cancel-leg-${key}`}
+                      >
+                        skip
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {seedFailed.length > 0 && (
+              <ul
+                className="text-xs text-rose-600 space-y-0.5"
+                data-testid="seed-failures"
+              >
+                {seedFailed.map((leg) => (
+                  <li key={`fail-${leg.msa}-${leg.vertical}`}>
+                    {leg.msa} · {leg.vertical} — {leg.error ?? "unknown error"}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </Card>
 
       <div className="grid grid-cols-3 gap-4">
