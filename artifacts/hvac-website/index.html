@@ -26,32 +26,20 @@
     <!-- End Google Tag Manager -->
 
     <!-- =====================================================================
-         GA4 DIRECT SNIPPET (alternative to GTM)
-         =====================================================================
-         Use this INSTEAD of GTM if you want a simpler setup without a tag
-         manager. If you're using GTM, configure the GA4 tag inside GTM and
-         remove this snippet — don't load GA4 twice.
-
-         HOW TO ACTIVATE:
-         1. Go to https://analytics.google.com → Admin → Data Streams
-         2. Copy your Measurement ID (format: G-XXXXXXXXXX)
-         3. Replace G-XXXXXXXXXX below.
-
-         WHAT IS MEASUREMENT ID?
-         Each GA4 property has a Measurement ID that identifies where data goes.
-         It's the "address" of your Analytics property on Google's servers.
-    =====================================================================
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+         GA4 — configured via GTM (GTM-W7FQJSCX fires the GA4 Config tag)
+         The gtag snippet below is kept as a fallback initializer so that
+         gtag() calls made before GTM loads still route to the correct property.
+         GTM's GA4 Configuration tag is set to G-VNRY5YTW3W and handles all
+         event forwarding — do NOT add a second standalone gtag config here
+         or GA4 will double-count page_view and other auto-collected events.
+    ===================================================================== -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'G-XXXXXXXXXX', {
-        // send_page_view: false,  // Uncomment if using SPA virtual page views from events.ts
-      });
+      gtag('config', 'G-VNRY5YTW3W', { send_page_view: false });
     </script>
-    REPLACE G-XXXXXXXXXX with your GA4 Measurement ID, then uncomment.
-    ===================================================================== -->
+    <!-- End GA4 initializer -->
 
     <!-- =====================================================================
          META PIXEL (Facebook / Instagram Ads)
