@@ -22,10 +22,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trackFormSubmit, trackLeadGenerate } from "@/tracking/events";
 import { getAttributionForForm } from "@/tracking/attribution";
+import PageMeta from "@/components/PageMeta";
 
 export default function HVAC() {
   return (
     <div className="w-full pb-24">
+      <PageMeta
+        title="Emergency HVAC Repair Atlanta | AC & Heating Experts"
+        description="24/7 HVAC repair, AC installation, heating systems & air quality services across Metro Atlanta. Licensed technicians, fast dispatch. Call (404) 580-3535."
+        canonical="/hvac"
+      />
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">

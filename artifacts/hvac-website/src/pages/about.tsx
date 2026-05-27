@@ -2,10 +2,16 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { Users, Target, ShieldCheck, MapPin, Award } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import PageMeta from "@/components/PageMeta";
 
 export default function About() {
   return (
     <div className="w-full pb-24">
+      <PageMeta
+        title="About Us | Metro Atlanta's Trusted HVAC & Electrical Team"
+        description="Serving Metro Atlanta since 2008. Licensed, bonded & insured HVAC and electrical contractors committed to on-time service and doing it right the first time."
+        canonical="/about"
+      />
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">

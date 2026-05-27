@@ -38,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLocation } from "wouter";
 import { trackFormSubmit, postLeadToServer, trackPhoneClick } from "@/tracking/events";
 import { getAttributionForForm } from "@/tracking/attribution";
+import PageMeta from "@/components/PageMeta";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -97,6 +98,11 @@ export default function Contact() {
 
   return (
     <div className="w-full pb-24">
+      <PageMeta
+        title="Contact & Free Estimates | Rapid Response HVAC & Electrical"
+        description="Request a free estimate or schedule service with Rapid Response HVAC & Electrical. We respond within 15 minutes during business hours. Call (404) 580-3535."
+        canonical="/contact"
+      />
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">

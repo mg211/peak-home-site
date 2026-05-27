@@ -45,9 +45,11 @@ import { trackPhoneClick, trackEmergencyClick } from "@/tracking/events";
 import { getAttribution } from "@/tracking/attribution";
 import { useEffect } from "react";
 import { pushToDataLayer } from "@/tracking/gtm";
+import PageMeta from "@/components/PageMeta";
 
 export default function ThankYou() {
   const attribution = getAttribution();
+
 
   useEffect(() => {
     /**
@@ -80,6 +82,11 @@ export default function ThankYou() {
 
   return (
     <div className="w-full min-h-[80vh] flex flex-col items-center justify-center pb-24 px-4">
+      <PageMeta
+        title="Request Received | Rapid Response HVAC & Electrical"
+        description="Thank you for contacting Rapid Response HVAC & Electrical. A team member will call you within 15 minutes during business hours."
+        canonical="/thank-you"
+      />
       {/* ── CONFIRMATION SECTION ───────────────────────────────────────────── */}
       {/* GTM NOTE: This section loads on every confirmed lead submission.     */}
       {/* A GTM trigger on page_path CONTAINS "/thank-you" will capture this. */}

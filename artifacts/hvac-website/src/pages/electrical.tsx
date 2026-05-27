@@ -21,10 +21,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trackFormSubmit, trackLeadGenerate } from "@/tracking/events";
 import { getAttributionForForm } from "@/tracking/attribution";
+import PageMeta from "@/components/PageMeta";
 
 export default function Electrical() {
   return (
     <div className="w-full pb-24">
+      <PageMeta
+        title="24/7 Electrician Metro Atlanta | Panel Upgrades & EV Chargers"
+        description="Licensed electricians in Metro Atlanta for panel upgrades, home rewiring, EV charger installation, generators & more. Safe, code-compliant. Call (404) 580-3535."
+        canonical="/electrical"
+      />
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-accent/5 to-transparent pointer-events-none" />

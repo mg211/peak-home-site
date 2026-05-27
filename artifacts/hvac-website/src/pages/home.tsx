@@ -4,6 +4,48 @@ import { Shield, Clock, Award, Star, CreditCard, Thermometer, Zap, CheckCircle2,
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackPhoneClick, trackFinancingClick } from "@/tracking/events";
+import PageMeta from "@/components/PageMeta";
+
+const localBusinessSchema = {
+  "@context": "https://schema.org",
+  "@type": "HomeAndConstructionBusiness",
+  "name": "Rapid Response HVAC & Electrical",
+  "url": "https://www.rapidresponseatl.com",
+  "telephone": "+14045803535",
+  "email": "info@rapidresponseatl.com",
+  "description": "Metro Atlanta's 24/7 HVAC repair, AC installation, heating, and licensed electrical services. Fast dispatch, flat-rate pricing, licensed & insured.",
+  "foundingDate": "2008",
+  "areaServed": {
+    "@type": "GeoCircle",
+    "geoMidpoint": { "@type": "GeoCoordinates", "latitude": 33.7490, "longitude": -84.3880 },
+    "geoRadius": "50000"
+  },
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "1250 Peachtree Industrial Blvd, Suite 400",
+    "addressLocality": "Duluth",
+    "addressRegion": "GA",
+    "postalCode": "30097",
+    "addressCountry": "US"
+  },
+  "openingHoursSpecification": [
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "07:00", "closes": "19:00" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "08:00", "closes": "17:00" }
+  ],
+  "sameAs": [],
+  "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "HVAC & Electrical Services",
+    "itemListElement": [
+      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AC Repair" } },
+      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AC Installation" } },
+      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Heating System Repair" } },
+      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Electrical Panel Upgrade" } },
+      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "EV Charger Installation" } },
+      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Emergency HVAC Service" } }
+    ]
+  }
+};
 
 /**
  * Home Page
@@ -21,6 +63,12 @@ import { trackPhoneClick, trackFinancingClick } from "@/tracking/events";
 export default function Home() {
   return (
     <div className="w-full">
+      <PageMeta
+        title="Rapid Response HVAC & Electrical | 24/7 Metro Atlanta"
+        description="Metro Atlanta's trusted 24/7 HVAC repair, AC installation, heating & licensed electrical services. Fast dispatch, flat-rate pricing. Call (404) 580-3535."
+        canonical="/"
+        schema={localBusinessSchema}
+      />
       {/* Hero Section */}
       <section className="relative min-h-[90vh] flex items-center pt-20 pb-32 overflow-hidden bg-background">
         <div className="absolute inset-0 z-0">

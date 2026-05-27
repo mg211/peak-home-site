@@ -5,10 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { trackFinancingClick } from "@/tracking/events";
+import PageMeta from "@/components/PageMeta";
 
 export default function Financing() {
   return (
     <div className="w-full pb-24">
+      <PageMeta
+        title="HVAC & Electrical Financing Atlanta | 0% APR Options"
+        description="Flexible financing for HVAC and electrical projects in Metro Atlanta. GreenSky partner offering 0% APR for qualified buyers. Get pre-approved in seconds."
+        canonical="/financing"
+      />
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">

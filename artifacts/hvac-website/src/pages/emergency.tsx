@@ -15,10 +15,16 @@ import { AlertTriangle, Phone, Shield, Clock, Banknote, ShieldAlert, CheckCircle
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { trackEmergencyClick, trackPhoneClick } from "@/tracking/events";
+import PageMeta from "@/components/PageMeta";
 
 export default function Emergency() {
   return (
     <div className="w-full bg-[#1A0B0B]">
+      <PageMeta
+        title="HVAC & Electrical Emergency Service Atlanta | 24/7 Dispatch"
+        description="HVAC or electrical emergency in Metro Atlanta? We dispatch in 45 minutes, 24/7/365. No extra fees for off-hours. Call now: (404) 580-3535."
+        canonical="/emergency"
+      />
       {/* Max Urgency Hero */}
       <section className="relative py-24 overflow-hidden border-b border-destructive/30">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(220,38,38,0.2),transparent_50%)] z-0" />
