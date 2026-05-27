@@ -2,101 +2,248 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { sceneTransitions } from '../../../lib/video/animations';
 
+const STAGE_W = 980;
+const STAGE_H = 620;
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+const edge = (r: Rect, side: 'top' | 'bottom' | 'left' | 'right', t = 0.5) => {
+  switch (side) {
+    case 'top':
+      return { x: r.x + r.w * t, y: r.y };
+    case 'bottom':
+      return { x: r.x + r.w * t, y: r.y + r.h };
+    case 'left':
+      return { x: r.x, y: r.y + r.h * t };
+    case 'right':
+      return { x: r.x + r.w, y: r.y + r.h * t };
+  }
+};
+
+const cards = {
+  tracking: { x: 230, y: 210, w: 190, h: 96 } as Rect,
+  leads: { x: 450, y: 410, w: 190, h: 96 } as Rect,
+  businesses: { x: 720, y: 210, w: 190, h: 96 } as Rect,
+};
+
+const channels = [
+  { id: 'paid', label: 'Paid Social', rect: { x: 20, y: 140, w: 140, h: 44 } as Rect, dim: false },
+  { id: 'organic', label: 'Organic', rect: { x: 20, y: 218, w: 140, h: 44 } as Rect, dim: false },
+  { id: 'more', label: '+ More', rect: { x: 20, y: 296, w: 140, h: 44 } as Rect, dim: true },
+];
+
+const quadPath = (
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  bend = 0.4,
+) => {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  // Perpendicular offset for control point
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const cx = mx - dy * bend;
+  const cy = my + dx * bend;
+  return `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`;
+};
+
 export function Scene6() {
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase(1), 500),
-      setTimeout(() => setPhase(2), 1500),
-      setTimeout(() => setPhase(3), 2500),
+      setTimeout(() => setPhase(1), 900),   // joins
+      setTimeout(() => setPhase(2), 2100),  // channel bubbles + curves
+      setTimeout(() => setPhase(3), 3200),  // headline
+      setTimeout(() => setPhase(4), 3900),  // MVP badge
     ];
     return () => timers.forEach(t => clearTimeout(t));
   }, []);
+
+  // Derived join endpoints (anchored to card edges)
+  const joinA = {
+    from: edge(cards.tracking, 'bottom', 0.7),
+    to: edge(cards.leads, 'top', 0.2),
+  };
+  const joinB = {
+    from: edge(cards.leads, 'top', 0.8),
+    to: edge(cards.businesses, 'bottom', 0.3),
+  };
 
   return (
     <motion.div
       className="absolute inset-0 flex flex-col items-center justify-center bg-white p-12"
       {...sceneTransitions.fadeBlur}
     >
-      <div className="flex-1 w-full flex items-center justify-center relative mb-12">
-        {/* Tables */}
+      <div
+        className="relative"
+        style={{ width: STAGE_W, height: STAGE_H }}
+      >
+        {/* SVG layer for all curves */}
+        <svg
+          className="absolute inset-0 pointer-events-none"
+          width={STAGE_W}
+          height={STAGE_H}
+          viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
+        >
+          {phase >= 1 && (
+            <>
+              <motion.path
+                d={quadPath(joinA.from, joinA.to, 0.25)}
+                fill="none"
+                stroke="#3B82F6"
+                strokeWidth={4}
+                strokeDasharray="10 10"
+                strokeLinecap="round"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.9, ease: 'easeInOut' }}
+              />
+              <motion.path
+                d={quadPath(joinB.from, joinB.to, 0.25)}
+                fill="none"
+                stroke="#F59E0B"
+                strokeWidth={4}
+                strokeDasharray="10 10"
+                strokeLinecap="round"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.9, ease: 'easeInOut', delay: 0.35 }}
+              />
+            </>
+          )}
+
+          {phase >= 2 &&
+            channels.map((ch, i) => {
+              const from = edge(ch.rect, 'right');
+              // Anchor each channel curve to a distinct point on tracking_sessions left edge
+              const tFactor = 0.25 + i * 0.25;
+              const to = edge(cards.tracking, 'left', tFactor);
+              return (
+                <motion.path
+                  key={ch.id}
+                  d={quadPath(from, to, 0.15)}
+                  fill="none"
+                  stroke={ch.dim ? '#9CA3AF' : '#6366F1'}
+                  strokeWidth={ch.dim ? 2.5 : 3}
+                  strokeDasharray={ch.dim ? '4 6' : '8 8'}
+                  strokeLinecap="round"
+                  opacity={ch.dim ? 0.55 : 1}
+                  initial={{ pathLength: 0, opacity: 0 }}
+                  animate={{
+                    pathLength: 1,
+                    opacity: ch.dim ? 0.55 : 1,
+                  }}
+                  transition={{ duration: 0.55, ease: 'easeOut', delay: i * 0.18 }}
+                />
+              );
+            })}
+        </svg>
+
+        {/* Channel bubbles */}
+        {channels.map((ch, i) => (
+          <motion.div
+            key={ch.id}
+            className={`absolute font-mono text-xs font-semibold flex items-center justify-center rounded-full shadow-sm ${
+              ch.dim
+                ? 'bg-white border-2 border-dashed border-gray-300 text-gray-400'
+                : 'bg-indigo-50 border-2 border-indigo-400 text-indigo-700'
+            }`}
+            style={{
+              left: ch.rect.x,
+              top: ch.rect.y,
+              width: ch.rect.w,
+              height: ch.rect.h,
+            }}
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={
+              phase >= 2
+                ? { opacity: ch.dim ? 0.65 : 1, scale: 1 }
+                : { opacity: 0, scale: 0.7 }
+            }
+            transition={{ duration: 0.45, ease: 'backOut', delay: i * 0.15 }}
+          >
+            {ch.label}
+          </motion.div>
+        ))}
+
+        {/* Table cards */}
         <motion.div
-          className="absolute left-[10%] top-[30%] bg-white border-2 border-primary rounded-lg shadow-xl p-4 w-48 text-center"
+          className="absolute bg-white border-2 border-primary rounded-lg shadow-xl p-3 text-center"
+          style={{
+            left: cards.tracking.x,
+            top: cards.tracking.y,
+            width: cards.tracking.w,
+            height: cards.tracking.h,
+          }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.55 }}
         >
-          <div className="font-mono font-bold text-primary mb-2 border-b border-primary/20 pb-2">tracking_sessions</div>
-          <div className="text-xs text-gray-500">visitor_id</div>
-          <div className="text-xs text-gray-500">session_id</div>
+          <div className="font-mono font-bold text-primary text-sm mb-1 border-b border-primary/20 pb-1">
+            tracking_sessions
+          </div>
+          <div className="text-[11px] text-gray-500">visitor_id</div>
+          <div className="text-[11px] text-gray-500">session_id</div>
         </motion.div>
 
         <motion.div
-          className="absolute left-[40%] top-[50%] bg-white border-2 border-accent rounded-lg shadow-xl p-4 w-48 text-center z-10"
+          className="absolute bg-white border-2 border-accent rounded-lg shadow-xl p-3 text-center z-10"
+          style={{
+            left: cards.leads.x,
+            top: cards.leads.y,
+            width: cards.leads.w,
+            height: cards.leads.h,
+          }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+          transition={{ duration: 0.55, delay: 0.2 }}
         >
-          <div className="font-mono font-bold text-accent mb-2 border-b border-accent/20 pb-2">leads</div>
-          <div className="text-xs text-gray-500">visitor_id</div>
-          <div className="text-xs text-gray-500">session_id</div>
+          <div className="font-mono font-bold text-accent text-sm mb-1 border-b border-accent/20 pb-1">
+            leads
+          </div>
+          <div className="text-[11px] text-gray-500">visitor_id</div>
+          <div className="text-[11px] text-gray-500">session_id</div>
         </motion.div>
 
         <motion.div
-          className="absolute right-[10%] top-[30%] bg-white border-2 border-gray-400 rounded-lg shadow-xl p-4 w-48 text-center"
+          className="absolute bg-white border-2 border-gray-400 rounded-lg shadow-xl p-3 text-center"
+          style={{
+            left: cards.businesses.x,
+            top: cards.businesses.y,
+            width: cards.businesses.w,
+            height: cards.businesses.h,
+          }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
+          transition={{ duration: 0.55, delay: 0.4 }}
         >
-          <div className="font-mono font-bold text-gray-600 mb-2 border-b border-gray-200 pb-2">businesses</div>
-          <div className="text-xs text-gray-500">id</div>
+          <div className="font-mono font-bold text-gray-600 text-sm mb-1 border-b border-gray-200 pb-1">
+            businesses
+          </div>
+          <div className="text-[11px] text-gray-500">id</div>
         </motion.div>
-
-        {/* Join arrows */}
-        {phase >= 1 && (
-          <svg className="absolute inset-0 w-full h-full pointer-events-none z-0" style={{ zIndex: 0 }}>
-            <motion.path
-              d="M 300 450 Q 400 450 450 550"
-              fill="none"
-              stroke="#3B82F6"
-              strokeWidth="4"
-              strokeDasharray="10 10"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 1 }}
-            />
-            <motion.path
-              d="M 650 550 Q 700 450 800 450"
-              fill="none"
-              stroke="#F59E0B"
-              strokeWidth="4"
-              strokeDasharray="10 10"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 1, delay: 0.5 }}
-            />
-          </svg>
-        )}
       </div>
 
-      <div className="w-full text-center relative z-20">
-        {phase >= 2 && (
+      <div className="w-full text-center relative z-20 mt-6">
+        {phase >= 3 && (
           <motion.h2
-            className="font-display font-black text-4xl uppercase tracking-tight text-text-primary"
+            className="font-display font-black text-3xl uppercase tracking-tight text-text-primary"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.55 }}
           >
-            Form <span className="text-gray-300 mx-2">→</span> Event <span className="text-gray-300 mx-2">→</span> Attribution <span className="text-gray-300 mx-2">→</span> Database
+            Form <span className="text-gray-300 mx-2">→</span> Event{' '}
+            <span className="text-gray-300 mx-2">→</span> Attribution{' '}
+            <span className="text-gray-300 mx-2">→</span> Database
           </motion.h2>
         )}
-        {phase >= 3 && (
+        {phase >= 4 && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="mt-6 flex flex-col items-center gap-3"
+            transition={{ duration: 0.45 }}
+            className="mt-4 flex flex-col items-center gap-2"
           >
             <motion.div
               className="inline-block bg-success text-white font-bold px-6 py-2 rounded-full shadow-lg"
