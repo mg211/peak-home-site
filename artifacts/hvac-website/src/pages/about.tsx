@@ -28,7 +28,7 @@ export default function About() {
 
       {/* Stats Row */}
       <section className="border-b border-border bg-muted">
-        <div className="container py-12">
+        <div className="container mx-auto py-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div>
               <div className="font-barlow text-4xl md:text-5xl font-black text-primary mb-2">15+</div>
@@ -64,7 +64,7 @@ export default function About() {
 
       {/* Team */}
       <section className="py-20 bg-muted border-y border-border">
-        <div className="container">
+        <div className="container mx-auto">
           <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center mb-12">Meet the Leadership</h2>
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {[
@@ -89,7 +89,7 @@ export default function About() {
       </section>
 
       {/* Certifications */}
-      <section className="py-20 container">
+      <section className="py-20 container mx-auto">
         <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center mb-12">Our Certifications</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center max-w-5xl mx-auto">
           <div className="flex flex-col items-center justify-center p-6 bg-card border border-border rounded-lg">

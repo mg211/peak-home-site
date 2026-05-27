@@ -60,7 +60,7 @@ export default function Emergency() {
 
       {/* Trust Reassurance Row */}
       <section className="bg-destructive/10 border-b border-destructive/20 py-8">
-        <div className="container">
+        <div className="container mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div className="flex flex-col items-center justify-center gap-2">
               <Clock className="h-8 w-8 text-destructive" />
@@ -83,7 +83,7 @@ export default function Emergency() {
       </section>
 
       {/* Safety Checklist */}
-      <section className="py-20 container max-w-4xl">
+      <section className="py-20 container max-w-4xl mx-auto">
         <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center text-white mb-12">What to do right now</h2>
 
         <div className="grid md:grid-cols-2 gap-8">
@@ -116,7 +116,7 @@ export default function Emergency() {
       </section>
 
       {/* 24/7 Guarantee Section */}
-      <section className="py-20 container max-w-4xl" data-testid="section-247-guarantee">
+      <section className="py-20 container max-w-4xl mx-auto" data-testid="section-247-guarantee">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -166,7 +166,7 @@ export default function Emergency() {
 
       {/* FAQ */}
       <section className="py-20 bg-black/50">
-        <div className="container max-w-3xl">
+        <div className="container max-w-3xl mx-auto">
           <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center text-white mb-10">What counts as an emergency?</h2>
           <Accordion type="single" collapsible className="w-full space-y-4">
             {[

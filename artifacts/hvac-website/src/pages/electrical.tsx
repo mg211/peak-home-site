@@ -50,7 +50,7 @@ export default function Electrical() {
       </section>
 
       {/* Services Grid */}
-      <section className="py-20 container">
+      <section className="py-20 container mx-auto">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[
             { title: "Panel Upgrades", icon: Power, desc: "Modernize your home's electrical capacity for safety and new appliances.", items: ["100A to 200A upgrades", "Breaker replacement", "Code compliance checks"] },
@@ -85,7 +85,7 @@ export default function Electrical() {
 
       {/* Before / After */}
       <section className="bg-muted py-20">
-        <div className="container">
+        <div className="container mx-auto">
           <div className="text-center mb-12">
             <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight mb-4">Professional Upgrades</h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Safety and organization are our top priorities for electrical panels.</p>
@@ -104,7 +104,7 @@ export default function Electrical() {
       </section>
 
       {/* Form & FAQ */}
-      <section className="py-20 container">
+      <section className="py-20 container mx-auto">
         <div className="grid lg:grid-cols-2 gap-16">
           {/* FAQ */}
           <div>

@@ -46,7 +46,7 @@ export default function Financing() {
       </section>
 
       {/* Plan Cards */}
-      <section className="py-20 container">
+      <section className="py-20 container mx-auto">
         <div className="grid md:grid-cols-3 gap-8">
           {[
             { title: "6-Month No Interest", desc: "Pay off your balance in 6 months with 0% interest.", icon: Clock, highlight: true },
@@ -89,7 +89,7 @@ export default function Financing() {
 
       {/* How it works */}
       <section className="bg-muted py-20 border-y border-border">
-        <div className="container max-w-5xl">
+        <div className="container max-w-5xl mx-auto">
           <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center mb-12">How It Works</h2>
           <div className="grid md:grid-cols-3 gap-8">
             <div className="text-center relative">
@@ -120,7 +120,7 @@ export default function Financing() {
       </section>
 
       {/* FAQ & CTA */}
-      <section className="py-20 container max-w-4xl">
+      <section className="py-20 container max-w-4xl mx-auto">
         <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center mb-8">Financing FAQs</h2>
         <Accordion type="single" collapsible className="w-full space-y-4 mb-16">
           {[

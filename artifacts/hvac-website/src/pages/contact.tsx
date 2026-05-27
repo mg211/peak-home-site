@@ -117,7 +117,7 @@ export default function Contact() {
         </div>
       </section>
 
-      <section className="py-20 container">
+      <section className="py-20 container mx-auto">
         <div className="grid lg:grid-cols-5 gap-12">
           {/* Left Col: Info */}
           <div className="lg:col-span-2 space-y-8">
