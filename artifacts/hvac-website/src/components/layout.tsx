@@ -125,7 +125,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           GTM: Footer phone link has id="footer-call-btn" | class="phone-cta"
       ────────────────────────────────────────────────────────────────────── */}
       <footer className="bg-card border-t border-border pt-16 pb-8">
-        <div className="container px-6 md:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+        <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           <div className="flex flex-col gap-4">
             <Link href="/" className="flex items-center gap-2 group mb-2">
               <Zap className="h-6 w-6 text-primary" />
@@ -187,7 +187,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </div>
-        <div className="container px-6 md:px-8 border-t border-border/50 pt-8 text-center text-sm text-muted-foreground">
+        <div className="container mx-auto px-4 border-t border-border/50 pt-8 text-center text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Rapid Response HVAC & Electrical LLC. All rights reserved.</p>
         </div>
       </footer>
