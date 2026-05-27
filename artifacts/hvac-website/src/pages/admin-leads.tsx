@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import PageMeta from "@/components/PageMeta";
 
@@ -53,12 +53,66 @@ function Cell({ value }: { value: string | null }) {
   return <span>{value}</span>;
 }
 
+function escapeCSV(value: string | null | undefined): string {
+  if (value == null) return "";
+  const str = String(value);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function downloadCSV(leads: Lead[]) {
+  const headers = [
+    "Date",
+    "Name",
+    "Phone",
+    "Email",
+    "Service",
+    "Landing Page",
+    "UTM Source",
+    "UTM Medium",
+    "UTM Campaign",
+    "Visitor ID",
+    "Session ID",
+    "Message",
+  ];
+
+  const rows = leads.map((lead) => [
+    escapeCSV(formatDate(lead.created_at)),
+    escapeCSV(lead.name),
+    escapeCSV(lead.phone),
+    escapeCSV(lead.email),
+    escapeCSV(lead.service),
+    escapeCSV(lead.landing_page ?? lead.page_url),
+    escapeCSV(lead.utm_source),
+    escapeCSV(lead.utm_medium),
+    escapeCSV(lead.utm_campaign),
+    escapeCSV(lead.visitor_id),
+    escapeCSV(lead.session_id),
+    escapeCSV(lead.message),
+  ]);
+
+  const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `leads-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function AdminLeads() {
   const { isAuthenticated, isLoading: authLoading, login, logout, user } =
     useAuth();
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [search, setSearch] = useState("");
+  const [serviceFilter, setServiceFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -88,6 +142,44 @@ export default function AdminLeads() {
       cancelled = true;
     };
   }, [isAuthenticated]);
+
+  const uniqueServices = useMemo(() => {
+    if (!leads) return [];
+    const seen = new Set<string>();
+    for (const lead of leads) {
+      if (lead.service) seen.add(lead.service.toLowerCase());
+    }
+    return Array.from(seen).sort();
+  }, [leads]);
+
+  const uniqueSources = useMemo(() => {
+    if (!leads) return [];
+    const seen = new Set<string>();
+    for (const lead of leads) {
+      if (lead.utm_source) seen.add(lead.utm_source.toLowerCase());
+    }
+    return Array.from(seen).sort();
+  }, [leads]);
+
+  const filteredLeads = useMemo(() => {
+    if (!leads) return [];
+    const q = search.trim().toLowerCase();
+    return leads.filter((lead) => {
+      if (serviceFilter && lead.service?.toLowerCase() !== serviceFilter)
+        return false;
+      if (sourceFilter && lead.utm_source?.toLowerCase() !== sourceFilter)
+        return false;
+      if (q) {
+        const haystack = [lead.name, lead.phone, lead.email, lead.message]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [leads, search, serviceFilter, sourceFilter]);
+
+  const hasActiveFilter = search.trim() !== "" || serviceFilter !== "" || sourceFilter !== "";
 
   if (authLoading) {
     return (
@@ -158,7 +250,8 @@ export default function AdminLeads() {
               </button>
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
             <div>
               <h1 className="font-barlow text-4xl md:text-5xl font-black uppercase tracking-tight">
                 Leads Dashboard
@@ -175,6 +268,81 @@ export default function AdminLeads() {
               ) : null}
             </div>
           </div>
+
+          {leads && leads.length > 0 && (
+            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+              <input
+                type="search"
+                placeholder="Search name, phone, email, or message…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="flex-1 min-w-0 rounded-md border border-border bg-card px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+              <select
+                value={serviceFilter}
+                onChange={(e) => setServiceFilter(e.target.value)}
+                className="rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                <option value="">All services</option>
+                {uniqueServices.map((s) => (
+                  <option key={s} value={s}>
+                    {s.charAt(0).toUpperCase() + s.slice(1)}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                className="rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                <option value="">All sources</option>
+                {uniqueSources.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={() => downloadCSV(filteredLeads)}
+                className="inline-flex items-center gap-2 rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download CSV
+              </button>
+            </div>
+          )}
+
+          {leads && leads.length > 0 && hasActiveFilter && (
+            <div className="flex items-center gap-3 mb-4 text-sm text-muted-foreground">
+              <span>
+                Showing <strong className="text-foreground">{filteredLeads.length}</strong> of {leads.length} leads
+              </span>
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setServiceFilter("");
+                  setSourceFilter("");
+                }}
+                className="text-primary hover:underline"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
 
           {loading && (
             <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
@@ -197,7 +365,16 @@ export default function AdminLeads() {
             </div>
           )}
 
-          {leads && leads.length > 0 && (
+          {leads && leads.length > 0 && filteredLeads.length === 0 && (
+            <div className="rounded-xl border border-border bg-card p-12 text-center">
+              <p className="text-lg font-semibold">No matching leads</p>
+              <p className="text-muted-foreground mt-2 text-sm">
+                Try adjusting your search or filters.
+              </p>
+            </div>
+          )}
+
+          {leads && filteredLeads.length > 0 && (
             <div className="rounded-xl border border-border bg-card overflow-hidden shadow-lg">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -218,7 +395,7 @@ export default function AdminLeads() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {leads.map((lead) => (
+                    {filteredLeads.map((lead) => (
                       <tr key={lead.id} className="hover:bg-muted/30 transition-colors">
                         <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                           {formatDate(lead.created_at)}
