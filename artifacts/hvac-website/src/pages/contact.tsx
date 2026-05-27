@@ -99,8 +99,8 @@ export default function Contact() {
   return (
     <div className="w-full pb-24">
       <PageMeta
-        title="Contact & Free Estimates | Rapid Response HVAC & Electrical"
-        description="Request a free estimate or schedule service with Rapid Response HVAC & Electrical. We respond within 15 minutes during business hours. Call (404) 580-3535."
+        title="Free HVAC & Electrical Estimate | Contact Rapid Response Atlanta"
+        description="Get a free HVAC or electrical estimate from Rapid Response in Metro Atlanta. We respond within 15 minutes during business hours. Call or fill out our form — (404) 580-3535."
         canonical="/contact"
       />
       {/* Hero */}

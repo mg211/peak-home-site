@@ -11,8 +11,8 @@ export default function Financing() {
   return (
     <div className="w-full pb-24">
       <PageMeta
-        title="HVAC & Electrical Financing Atlanta | 0% APR Options"
-        description="Flexible financing for HVAC and electrical projects in Metro Atlanta. GreenSky partner offering 0% APR for qualified buyers. Get pre-approved in seconds."
+        title="HVAC & Electrical Financing Atlanta | 0% APR Available"
+        description="Flexible financing for HVAC & electrical projects in Metro Atlanta. GreenSky partner — 0% APR available for qualified buyers. Apply online in seconds, approval in minutes."
         canonical="/financing"
       />
       {/* Hero */}

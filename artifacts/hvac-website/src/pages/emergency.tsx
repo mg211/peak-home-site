@@ -21,8 +21,8 @@ export default function Emergency() {
   return (
     <div className="w-full bg-[#1A0B0B]">
       <PageMeta
-        title="HVAC & Electrical Emergency Service Atlanta | 24/7 Dispatch"
-        description="HVAC or electrical emergency in Metro Atlanta? We dispatch in 45 minutes, 24/7/365. No extra fees for off-hours. Call now: (404) 580-3535."
+        title="Emergency HVAC & Electrical Repair Atlanta | 45-Min Dispatch"
+        description="HVAC or electrical emergency in Metro Atlanta? Rapid Response dispatches in 45 minutes, 24/7/365. No extra off-hours fees. Licensed & insured. Call (404) 580-3535."
         canonical="/emergency"
       />
       {/* Max Urgency Hero */}

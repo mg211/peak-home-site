@@ -28,8 +28,8 @@ export default function HVAC() {
   return (
     <div className="w-full pb-24">
       <PageMeta
-        title="Emergency HVAC Repair Atlanta | AC & Heating Experts"
-        description="24/7 HVAC repair, AC installation, heating systems & air quality services across Metro Atlanta. Licensed technicians, fast dispatch. Call (404) 580-3535."
+        title="Emergency HVAC Repair Atlanta | Same Day AC & Heating Service"
+        description="Same-day HVAC repair, AC installation, heating & air quality service across Metro Atlanta. Licensed technicians, 24/7 emergency dispatch. Call (404) 580-3535."
         canonical="/hvac"
       />
       {/* Hero */}

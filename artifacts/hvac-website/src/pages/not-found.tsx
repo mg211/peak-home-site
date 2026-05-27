@@ -1,9 +1,15 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
+import PageMeta from "@/components/PageMeta";
 
 export default function NotFound() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
+      <PageMeta
+        title="Page Not Found | Rapid Response HVAC & Electrical"
+        description="The page you're looking for doesn't exist. Visit our homepage or contact Rapid Response HVAC & Electrical at (404) 580-3535."
+        noindex
+      />
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">

@@ -86,6 +86,7 @@ export default function ThankYou() {
         title="Request Received | Rapid Response HVAC & Electrical"
         description="Thank you for contacting Rapid Response HVAC & Electrical. A team member will call you within 15 minutes during business hours."
         canonical="/thank-you"
+        noindex
       />
       {/* ── CONFIRMATION SECTION ───────────────────────────────────────────── */}
       {/* GTM NOTE: This section loads on every confirmed lead submission.     */}

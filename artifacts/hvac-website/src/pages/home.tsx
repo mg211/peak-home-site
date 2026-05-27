@@ -71,8 +71,8 @@ export default function Home() {
   return (
     <div className="w-full">
       <PageMeta
-        title="Rapid Response HVAC & Electrical | 24/7 Metro Atlanta"
-        description="Metro Atlanta's trusted 24/7 HVAC repair, AC installation, heating & licensed electrical services. Fast dispatch, flat-rate pricing. Call (404) 580-3535."
+        title="Rapid Response HVAC & Electrical | Metro Atlanta's #1 HVAC Team | (404) 580-3535"
+        description="Metro Atlanta's #1 rated HVAC & electrical company. 24/7 emergency service, same-day AC repair, panel upgrades & more. Licensed & insured. Fast dispatch. Call (404) 580-3535."
         canonical="/"
         schema={localBusinessSchema}
       />
