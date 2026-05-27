@@ -11,6 +11,14 @@
 import { db, leadsTable, type InsertLead, type Lead } from "@workspace/db";
 import { desc, eq, sql } from "drizzle-orm";
 
+export async function getLeadById(id: number): Promise<Lead | null> {
+  const [row] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, id));
+  return row ?? null;
+}
+
 /**
  * Insert a new lead row. Returns the persisted row (including the assigned
  * id and server-side `created_at` timestamp) so callers can log it and

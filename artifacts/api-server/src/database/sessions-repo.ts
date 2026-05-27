@@ -13,7 +13,7 @@ import {
   type InsertTrackingSession,
   type TrackingSession,
 } from "@workspace/db";
-import { desc, sql } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 
 /**
  * Insert a tracking session row. Idempotent on `session_id` — if a session
@@ -96,6 +96,21 @@ export async function getSessionsByCampaign(): Promise<
  * Sessions grouped by (utm_source, utm_medium) — used by the Source
  * Breakdown table on the admin dashboard for canonical attribution buckets.
  */
+/**
+ * All sessions for a given visitor_id, ordered oldest → newest.
+ * Used by GET /api/admin/leads/:id/sessions to show a lead's full
+ * visit history before they converted.
+ */
+export async function getSessionsByVisitorId(
+  visitorId: string,
+): Promise<TrackingSession[]> {
+  return db
+    .select()
+    .from(trackingSessionsTable)
+    .where(eq(trackingSessionsTable.visitor_id, visitorId))
+    .orderBy(asc(trackingSessionsTable.created_at));
+}
+
 export async function getSourceMediumSessionCounts(): Promise<
   Array<{ source: string | null; medium: string | null; sessions: number }>
 > {

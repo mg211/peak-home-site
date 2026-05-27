@@ -6,12 +6,13 @@
  * Every endpoint is gated by `requireAdmin` and reads straight from
  * Postgres — no caching, no in-memory aggregation.
  *
- *   GET /api/admin/overview        → KPI cards
- *   GET /api/admin/feed            → live lead activity feed (polled)
- *   GET /api/admin/campaigns       → leads grouped by utm_campaign
- *   GET /api/admin/landing-pages   → landing page sessions + leads + CVR
- *   GET /api/admin/sessions        → recent tracking_sessions rows
- *   GET /api/admin/sources         → leads grouped by utm_source (chart)
+ *   GET /api/admin/overview            → KPI cards
+ *   GET /api/admin/feed               → live lead activity feed (polled)
+ *   GET /api/admin/campaigns          → leads grouped by utm_campaign
+ *   GET /api/admin/landing-pages      → landing page sessions + leads + CVR
+ *   GET /api/admin/sessions           → recent tracking_sessions rows
+ *   GET /api/admin/sources            → leads grouped by utm_source (chart)
+ *   GET /api/admin/leads/:id/sessions → session history for a single lead
  */
 
 import { Router, type IRouter, type Request, type Response } from "express";
@@ -32,8 +33,10 @@ import {
   getRecentSessions,
   getSessionCount,
   getSessionsByCampaign,
+  getSessionsByVisitorId,
   getSourceMediumSessionCounts,
 } from "../database/sessions-repo";
+import { getLeadById } from "../database/leads-repo";
 
 const router: IRouter = Router();
 
@@ -190,6 +193,33 @@ router.get("/admin/sessions", async (_req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to load sessions" });
   }
 });
+
+router.get(
+  "/admin/leads/:id/sessions",
+  async (req: Request, res: Response) => {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ error: "Invalid lead id" });
+      return;
+    }
+    try {
+      const lead = await getLeadById(id);
+      if (!lead) {
+        res.status(404).json({ error: "Lead not found" });
+        return;
+      }
+      if (!lead.visitor_id) {
+        res.json({ sessions: [], visitor_id: null });
+        return;
+      }
+      const sessions = await getSessionsByVisitorId(lead.visitor_id);
+      res.json({ sessions, visitor_id: lead.visitor_id });
+    } catch (err) {
+      logger.error({ err, leadId: id }, "Failed to load lead session history");
+      res.status(500).json({ error: "Failed to load session history" });
+    }
+  },
+);
 
 /**
  * Bucket a (source, medium) pair into one of the canonical attribution
