@@ -1,0 +1,183 @@
+Upgrade the Rapid Response HVAC & Electrical project to include a real lead database using SQLite and optional lead forwarding to Notion.
+
+GOAL:
+Transform the website into a functioning lead capture and attribution system.
+
+==================================================
+SQLITE DATABASE SETUP
+=====================
+
+Install and configure SQLite for persistent lead storage.
+
+Create a database file:
+
+* leads.db
+
+Create a table:
+
+* leads
+
+Include columns:
+
+id
+name
+phone
+email
+service
+message
+page_url
+utm_source
+utm_medium
+utm_campaign
+gclid
+fbclid
+created_at
+
+Use proper timestamps.
+
+==================================================
+BACKEND API REQUIREMENTS
+========================
+
+Update:
+POST /track-lead
+
+to:
+
+1. receive frontend form payload
+2. validate fields
+3. store lead in SQLite
+4. log successful insertions
+5. optionally forward lead to Notion
+
+==================================================
+SQLITE INSERTION
+================
+
+Store every form submission in the SQLite database.
+
+Example lead:
+
+{
+"name": "John Smith",
+"phone": "4045803535",
+"service": "Emergency HVAC Repair",
+"utm_source": "google",
+"utm_medium": "cpc",
+"utm_campaign": "emergency_hvac"
+}
+
+==================================================
+ADMIN LEAD VIEW PAGE
+====================
+
+Create:
+
+* /admin/leads
+
+This page should:
+
+* display all leads from SQLite
+* show newest first
+* use a clean dashboard UI
+* include attribution columns
+* include timestamps
+
+Use:
+
+* Tailwind CSS
+* responsive table layout
+
+==================================================
+NOTION FORWARDING SUPPORT
+=========================
+
+Add optional Notion API integration.
+
+Environment variables:
+
+* NOTION_API_KEY
+* NOTION_DATABASE_ID
+
+Create a helper function:
+
+* sendLeadToNotion()
+
+When enabled:
+
+* forward lead data into a Notion database
+
+Fields to send:
+
+* Name
+* Phone
+* Service
+* Lead Source
+* Campaign
+* Created At
+
+==================================================
+NOTION CRM STRUCTURE
+====================
+
+Prepare data formatting so Notion acts like a simple CRM dashboard.
+
+Each lead should appear as a row in Notion.
+
+==================================================
+TRACKING + ATTRIBUTION
+======================
+
+Ensure all existing attribution tracking continues working:
+
+* utm_source
+* utm_medium
+* utm_campaign
+* gclid
+* fbclid
+
+Store all attribution data in SQLite.
+
+==================================================
+DEBUGGING + LOGGING
+===================
+
+Add backend logs for:
+
+* successful inserts
+* failed inserts
+* Notion sync success/failure
+
+==================================================
+CODE ORGANIZATION
+=================
+
+Create:
+
+* database/
+* services/
+* routes/
+
+Organize:
+
+* SQLite logic
+* Notion integration
+* API handlers
+
+==================================================
+FINAL GOAL
+==========
+
+The project should now function as:
+
+* a real lead capture system
+* a mini CRM
+* an attribution tracking platform
+* a marketing operations portfolio project
+
+Use clean production-style architecture with comments explaining:
+
+* lead flow
+* attribution flow
+* database storage
+* Notion syncing
