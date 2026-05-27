@@ -351,7 +351,7 @@ export default function Home() {
 
       {/* Service Area Map Section */}
       <section className="py-24 bg-muted border-y border-border">
-        <div className="container">
+        <div className="container mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
