@@ -1,0 +1,529 @@
+import { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { useAuth } from "@workspace/replit-auth-web";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import PageMeta from "@/components/PageMeta";
+
+/**
+ * Admin Lead-Intelligence Dashboard
+ * ==================================
+ *
+ * Six sections, all backed by real Postgres queries via /api/admin/*.
+ * Allowlisted-email Replit Auth gates both the UI and every endpoint.
+ *
+ *   1. Overview KPI cards
+ *   2. Live Lead Activity Feed (auto-refresh every 15s)
+ *   3. Campaign Attribution
+ *   4. Landing Page Performance
+ *   5. Recent Sessions
+ *   6. Lead Source Breakdown (table + Recharts bar chart)
+ */
+
+interface Overview {
+  total_leads: number;
+  total_sessions: number;
+  phone_click_leads: number;
+  form_leads: number;
+  top_campaign: string | null;
+  top_landing_page: string | null;
+}
+
+interface FeedLead {
+  id: number;
+  created_at: string;
+  lead_type: string | null;
+  name: string | null;
+  phone: string | null;
+  service: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  landing_page: string | null;
+  page_url: string | null;
+}
+
+interface CampaignRow {
+  campaign: string;
+  total: number;
+  form_submits: number;
+  phone_clicks: number;
+  emergency_clicks: number;
+}
+
+interface LandingPageRow {
+  landing_page: string;
+  sessions: number;
+  leads: number;
+  conversion_rate: number | null;
+}
+
+interface SessionRow {
+  id: number;
+  session_id: string;
+  landing_page: string | null;
+  referrer: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  device_type: string | null;
+  created_at: string;
+}
+
+interface SourceRow {
+  source: string;
+  leads: number;
+}
+
+function fmtDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+function Card({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number | null;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div className="text-xs uppercase tracking-wider text-muted-foreground">
+        {label}
+      </div>
+      <div className="mt-2 text-2xl font-black font-barlow truncate">
+        {value ?? "—"}
+      </div>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  children,
+  right,
+}: {
+  title: string;
+  children: React.ReactNode;
+  right?: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-border bg-card shadow-sm">
+      <header className="flex items-center justify-between border-b border-border px-5 py-3">
+        <h2 className="font-barlow text-lg font-bold uppercase tracking-wider">
+          {title}
+        </h2>
+        {right}
+      </header>
+      <div className="overflow-x-auto">{children}</div>
+    </section>
+  );
+}
+
+function LeadTypeBadge({ type }: { type: string | null }) {
+  const t = type ?? "unknown";
+  const color =
+    t === "form_submit"
+      ? "bg-primary/10 text-primary border-primary/30"
+      : t === "emergency_click"
+      ? "bg-red-500/10 text-red-400 border-red-500/30"
+      : t === "phone_click"
+      ? "bg-green-500/10 text-green-400 border-green-500/30"
+      : "bg-muted text-muted-foreground border-border";
+  return (
+    <span
+      className={`inline-block rounded border px-2 py-0.5 text-xs ${color}`}
+    >
+      {t}
+    </span>
+  );
+}
+
+export default function Admin() {
+  const { isAuthenticated, isLoading: authLoading, login, logout, user } =
+    useAuth();
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [feed, setFeed] = useState<FeedLead[] | null>(null);
+  const [campaigns, setCampaigns] = useState<CampaignRow[] | null>(null);
+  const [landingPages, setLandingPages] = useState<LandingPageRow[] | null>(
+    null,
+  );
+  const [sessions, setSessions] = useState<SessionRow[] | null>(null);
+  const [sources, setSources] = useState<SourceRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Initial load + 15s feed poll
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+
+    async function loadOnce() {
+      try {
+        const [ov, c, lp, s, src] = await Promise.all([
+          fetchJson<Overview>("/api/admin/overview"),
+          fetchJson<{ items: CampaignRow[] }>("/api/admin/campaigns"),
+          fetchJson<{ items: LandingPageRow[] }>("/api/admin/landing-pages"),
+          fetchJson<{ items: SessionRow[] }>("/api/admin/sessions"),
+          fetchJson<{ items: SourceRow[] }>("/api/admin/sources"),
+        ]);
+        if (cancelled) return;
+        setOverview(ov);
+        setCampaigns(c.items);
+        setLandingPages(lp.items);
+        setSessions(s.items);
+        setSources(src.items);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load");
+        }
+      }
+    }
+
+    async function loadFeed() {
+      try {
+        const f = await fetchJson<{ items: FeedLead[] }>("/api/admin/feed");
+        if (!cancelled) setFeed(f.items);
+      } catch {
+        // Quiet — keep prior data
+      }
+    }
+
+    void loadOnce();
+    void loadFeed();
+    const interval = window.setInterval(loadFeed, 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [isAuthenticated]);
+
+  if (authLoading) {
+    return (
+      <>
+        <PageMeta title="Admin · Rapid Response HVAC" description="Dashboard" noindex />
+        <section className="min-h-screen bg-background py-12">
+          <div className="container mx-auto">
+            <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
+              Checking sign-in…
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <PageMeta title="Admin · Sign in" description="Sign in" noindex />
+        <section className="min-h-screen bg-background py-24">
+          <div className="container mx-auto max-w-md">
+            <div className="rounded-xl border border-border bg-card p-8 text-center shadow-lg">
+              <h1 className="font-barlow text-3xl font-black uppercase">
+                Admin sign-in required
+              </h1>
+              <button
+                onClick={login}
+                className="mt-6 rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90"
+              >
+                Log in
+              </button>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageMeta title="Admin · Dashboard · Rapid Response HVAC" description="Lead intelligence" noindex />
+      <section className="min-h-screen bg-background py-10">
+        <div className="container mx-auto space-y-6">
+          {/* Top bar */}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-barlow text-4xl font-black uppercase tracking-tight md:text-5xl">
+                Lead Intelligence
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Real-time attribution from Postgres. Feed refreshes every 15s.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <nav className="flex gap-2">
+                <span className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-primary">
+                  Overview
+                </span>
+                <Link
+                  href="/admin/leads"
+                  className="rounded-md border border-border px-3 py-1 hover:bg-muted"
+                >
+                  All Leads
+                </Link>
+              </nav>
+              {user?.email && <span>Signed in as {user.email}</span>}
+              <button
+                onClick={logout}
+                className="rounded-md border border-border px-3 py-1 hover:bg-muted"
+              >
+                Log out
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive">
+              {error}
+            </div>
+          )}
+
+          {/* 1. Overview cards */}
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+            <Card label="Total Leads" value={overview?.total_leads ?? "…"} />
+            <Card label="Total Sessions" value={overview?.total_sessions ?? "…"} />
+            <Card label="Phone Click Leads" value={overview?.phone_click_leads ?? "…"} />
+            <Card label="Form Leads" value={overview?.form_leads ?? "…"} />
+            <Card label="Top Campaign" value={overview?.top_campaign ?? "—"} />
+            <Card label="Top Landing Page" value={overview?.top_landing_page ?? "—"} />
+          </div>
+
+          {/* 2. Live feed */}
+          <Section
+            title="Live Lead Activity"
+            right={
+              <span className="text-xs text-muted-foreground">
+                Auto-refresh · 15s
+              </span>
+            }
+          >
+            <table className="w-full text-sm">
+              <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2">When</th>
+                  <th className="px-4 py-2">Type</th>
+                  <th className="px-4 py-2">Source / Medium</th>
+                  <th className="px-4 py-2">Campaign</th>
+                  <th className="px-4 py-2">Landing</th>
+                  <th className="px-4 py-2">Phone</th>
+                  <th className="px-4 py-2">Service</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {(feed ?? []).map((lead) => (
+                  <tr key={lead.id} className="hover:bg-muted/30">
+                    <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
+                      {fmtDate(lead.created_at)}
+                    </td>
+                    <td className="px-4 py-2">
+                      <LeadTypeBadge type={lead.lead_type} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2">
+                      {lead.utm_source ?? "direct"}
+                      {lead.utm_medium ? ` / ${lead.utm_medium}` : ""}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
+                      {lead.utm_campaign ?? "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground">
+                      {lead.landing_page ?? "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2">{lead.phone ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-2">{lead.service ?? "—"}</td>
+                  </tr>
+                ))}
+                {feed && feed.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                      No leads yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </Section>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* 3. Campaign attribution */}
+            <Section title="Campaign Attribution">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2">Campaign</th>
+                    <th className="px-4 py-2 text-right">Total</th>
+                    <th className="px-4 py-2 text-right">Form</th>
+                    <th className="px-4 py-2 text-right">Phone</th>
+                    <th className="px-4 py-2 text-right">Emergency</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(campaigns ?? []).map((row) => (
+                    <tr key={row.campaign} className="hover:bg-muted/30">
+                      <td className="px-4 py-2">{row.campaign}</td>
+                      <td className="px-4 py-2 text-right font-semibold">{row.total}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">{row.form_submits}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">{row.phone_clicks}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">{row.emergency_clicks}</td>
+                    </tr>
+                  ))}
+                  {campaigns && campaigns.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                        No campaign data yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </Section>
+
+            {/* 4. Landing page performance */}
+            <Section title="Landing Page Performance">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2">Landing Page</th>
+                    <th className="px-4 py-2 text-right">Sessions</th>
+                    <th className="px-4 py-2 text-right">Leads</th>
+                    <th className="px-4 py-2 text-right">CVR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(landingPages ?? []).map((row) => (
+                    <tr key={row.landing_page} className="hover:bg-muted/30">
+                      <td className="px-4 py-2 text-xs">{row.landing_page}</td>
+                      <td className="px-4 py-2 text-right">{row.sessions}</td>
+                      <td className="px-4 py-2 text-right">{row.leads}</td>
+                      <td className="px-4 py-2 text-right text-muted-foreground">
+                        {row.conversion_rate == null
+                          ? "—"
+                          : `${(row.conversion_rate * 100).toFixed(1)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                  {landingPages && landingPages.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
+                        No traffic captured yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </Section>
+          </div>
+
+          {/* 5. Recent sessions */}
+          <Section title="Recent Sessions">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2">When</th>
+                  <th className="px-4 py-2">Session</th>
+                  <th className="px-4 py-2">Landing</th>
+                  <th className="px-4 py-2">Source / Medium</th>
+                  <th className="px-4 py-2">Device</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {(sessions ?? []).map((row) => (
+                  <tr key={row.id} className="hover:bg-muted/30">
+                    <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
+                      {fmtDate(row.created_at)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 font-mono text-xs">
+                      {row.session_id.slice(0, 18)}…
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 text-xs">
+                      {row.landing_page ?? "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2">
+                      {row.utm_source ?? "direct"}
+                      {row.utm_medium ? ` / ${row.utm_medium}` : ""}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2">
+                      {row.device_type ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+                {sessions && sessions.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                      No sessions tracked yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </Section>
+
+          {/* 6. Lead source breakdown */}
+          <Section title="Lead Source Breakdown">
+            <div className="grid gap-6 p-5 lg:grid-cols-2">
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={sources ?? []}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="source" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip
+                      contentStyle={{
+                        background: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                      }}
+                    />
+                    <Bar dataKey="leads" fill="hsl(var(--primary))" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <table className="w-full text-sm">
+                <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2">Source</th>
+                    <th className="px-4 py-2 text-right">Leads</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(sources ?? []).map((row) => (
+                    <tr key={row.source} className="hover:bg-muted/30">
+                      <td className="px-4 py-2">{row.source}</td>
+                      <td className="px-4 py-2 text-right font-semibold">{row.leads}</td>
+                    </tr>
+                  ))}
+                  {sources && sources.length === 0 && (
+                    <tr>
+                      <td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">
+                        No source data yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+        </div>
+      </section>
+    </>
+  );
+}

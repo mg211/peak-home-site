@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import trackingRouter from "./tracking";
 import leadsRouter from "./leads";
+import adminRouter from "./admin";
 import authRouter from "./auth";
 
 const router: IRouter = Router();
@@ -21,5 +22,11 @@ router.use(trackingRouter);
  * GET /api/admin/leads
  */
 router.use(leadsRouter);
+
+/**
+ * Dashboard endpoints powering the /admin lead-intelligence page.
+ * GET /api/admin/{overview,feed,campaigns,landing-pages,sessions,sources}
+ */
+router.use(adminRouter);
 
 export default router;

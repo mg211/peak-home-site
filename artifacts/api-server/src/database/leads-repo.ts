@@ -9,7 +9,7 @@
  */
 
 import { db, leadsTable, type InsertLead, type Lead } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 
 /**
  * Insert a new lead row. Returns the persisted row (including the assigned
@@ -25,11 +25,116 @@ export async function insertLead(input: InsertLead): Promise<Lead> {
 }
 
 /**
- * Fetch every lead, newest first. Used by the admin dashboard.
- *
- * NOTE: This intentionally returns everything for the dashboard's simple
- * table view. Pagination is a planned follow-up if the table grows large.
+ * Fetch every lead, newest first. Used by the legacy admin table view.
  */
 export async function getAllLeads(): Promise<Lead[]> {
   return db.select().from(leadsTable).orderBy(desc(leadsTable.created_at));
+}
+
+export async function getRecentLeads(limit = 25): Promise<Lead[]> {
+  return db
+    .select()
+    .from(leadsTable)
+    .orderBy(desc(leadsTable.created_at))
+    .limit(limit);
+}
+
+export async function getLeadCount(): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(leadsTable);
+  return row?.count ?? 0;
+}
+
+export async function getLeadCountByType(type: string): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(leadsTable)
+    .where(eq(leadsTable.lead_type, type));
+  return row?.count ?? 0;
+}
+
+/**
+ * Lead counts grouped by campaign, with form-submit / phone / emergency
+ * breakdown, sorted by total descending.
+ */
+export async function getCampaignBreakdown(): Promise<
+  Array<{
+    campaign: string;
+    total: number;
+    form_submits: number;
+    phone_clicks: number;
+    emergency_clicks: number;
+  }>
+> {
+  return db
+    .select({
+      campaign: sql<string>`coalesce(${leadsTable.utm_campaign}, '(none)')`,
+      total: sql<number>`count(*)::int`,
+      form_submits: sql<number>`count(*) filter (where ${leadsTable.lead_type} = 'form_submit')::int`,
+      phone_clicks: sql<number>`count(*) filter (where ${leadsTable.lead_type} = 'phone_click')::int`,
+      emergency_clicks: sql<number>`count(*) filter (where ${leadsTable.lead_type} = 'emergency_click')::int`,
+    })
+    .from(leadsTable)
+    .groupBy(sql`1`)
+    .orderBy(sql`count(*) desc`);
+}
+
+/**
+ * Lead counts grouped by landing_page. Joined with session counts in the
+ * route handler to produce a conversion rate.
+ */
+export async function getLeadsByLandingPage(): Promise<
+  Array<{ landing_page: string; leads: number }>
+> {
+  return db
+    .select({
+      landing_page: sql<string>`coalesce(${leadsTable.landing_page}, '(unknown)')`,
+      leads: sql<number>`count(*)::int`,
+    })
+    .from(leadsTable)
+    .groupBy(sql`1`);
+}
+
+/**
+ * Leads grouped by utm_source — used for the source-breakdown bar chart.
+ */
+export async function getLeadsBySource(): Promise<
+  Array<{ source: string; leads: number }>
+> {
+  return db
+    .select({
+      source: sql<string>`coalesce(${leadsTable.utm_source}, 'direct')`,
+      leads: sql<number>`count(*)::int`,
+    })
+    .from(leadsTable)
+    .groupBy(sql`1`)
+    .orderBy(sql`count(*) desc`);
+}
+
+/**
+ * Single top-campaign convenience for the overview cards.
+ */
+export async function getTopCampaign(): Promise<string | null> {
+  const [row] = await db
+    .select({
+      campaign: sql<string>`coalesce(${leadsTable.utm_campaign}, '(none)')`,
+    })
+    .from(leadsTable)
+    .groupBy(sql`1`)
+    .orderBy(sql`count(*) desc`)
+    .limit(1);
+  return row?.campaign ?? null;
+}
+
+export async function getTopLandingPage(): Promise<string | null> {
+  const [row] = await db
+    .select({
+      landing_page: sql<string>`coalesce(${leadsTable.landing_page}, '(unknown)')`,
+    })
+    .from(leadsTable)
+    .groupBy(sql`1`)
+    .orderBy(sql`count(*) desc`)
+    .limit(1);
+  return row?.landing_page ?? null;
 }

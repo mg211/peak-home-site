@@ -81,6 +81,27 @@ function validateExistingSchema(existing) {
   return problems;
 }
 
+/**
+ * Compute the set of missing properties (by name) on an existing database
+ * and PATCH them in. Only adds missing props; never removes or retypes
+ * existing ones, so this is safe to re-run.
+ */
+async function patchMissingProperties(existing) {
+  const actual = existing.properties ?? {};
+  const toAdd = {};
+  for (const [propName, expectedDef] of Object.entries(LEAD_DB_PROPERTIES)) {
+    if (!actual[propName]) {
+      toAdd[propName] = expectedDef;
+    }
+  }
+  if (Object.keys(toAdd).length === 0) return [];
+  await notion(`/v1/databases/${existing.id}`, {
+    method: "PATCH",
+    body: { properties: toAdd },
+  });
+  return Object.keys(toAdd);
+}
+
 async function findOrCreateParentPage() {
   // Reuse a page named "Rapid Response Leads" if one already exists.
   const search = await notion("/v1/search", {
@@ -137,6 +158,13 @@ async function main() {
   console.log(`Looking for existing "${LEAD_DB_TITLE}" database in Notion...`);
   const existing = await findExistingDatabase();
   if (existing) {
+    const added = await patchMissingProperties(existing);
+    if (added.length > 0) {
+      console.log(`Added missing properties to existing database: ${added.join(", ")}`);
+      // Re-fetch so validation sees the post-patch shape.
+      const refreshed = await notion(`/v1/databases/${existing.id}`);
+      existing.properties = refreshed.properties;
+    }
     const problems = validateExistingSchema(existing);
     if (problems.length > 0) {
       console.error(`\nFound existing "${LEAD_DB_TITLE}" database but its schema doesn't match:`);

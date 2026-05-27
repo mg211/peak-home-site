@@ -12,6 +12,8 @@ export declare const LEAD_PROP: {
   readonly utmCampaign: "UTM Campaign";
   readonly gclid: "GCLID";
   readonly fbclid: "FBCLID";
+  readonly leadType: "Lead Type";
+  readonly landingPage: "Landing Page";
   readonly createdAt: "Created At";
 };
 

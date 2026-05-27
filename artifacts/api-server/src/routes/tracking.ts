@@ -50,8 +50,23 @@ import {
   forwardPhoneClickToGA4,
 } from "../tracking/ga4-measurement-protocol";
 import { insertLead } from "../database/leads-repo";
+import { upsertSession } from "../database/sessions-repo";
 import { sendLeadToNotion } from "../services/notion";
 import { insertLeadSchema } from "@workspace/db";
+import { requireAdmin } from "../middleware/require-admin";
+
+/**
+ * Crude user-agent → device type classifier. Avoids pulling in a dep like
+ * ua-parser-js — we only need to bucket sessions for a dashboard chart.
+ */
+function deviceTypeFromUserAgent(ua: string | undefined | null): string {
+  if (!ua) return "unknown";
+  const s = ua.toLowerCase();
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobi))/.test(s)) return "tablet";
+  if (/mobi|iphone|ipod|android|blackberry|iemobile|opera mini/.test(s))
+    return "mobile";
+  return "desktop";
+}
 
 const router: IRouter = Router();
 
@@ -130,6 +145,8 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     utm_campaign: attribution?.utm_campaign ?? null,
     gclid: attribution?.gclid ?? null,
     fbclid: attribution?.fbclid ?? null,
+    lead_type: "form_submit",
+    landing_page: attribution?.landing_page ?? null,
   };
 
   const parsed = insertLeadSchema.safeParse(candidate);
@@ -196,13 +213,14 @@ router.post("/track-lead", async (req: Request, res: Response) => {
  *   timestamp: "..."
  * }
  */
-router.post("/track-phone", (req: Request, res: Response) => {
+router.post("/track-phone", async (req: Request, res: Response) => {
   const payload = req.body as Record<string, unknown>;
+  const source = (payload.source as string) ?? "unknown";
 
   logger.info(
     {
       event: "phone_click",
-      source: payload.source,
+      source,
       page: payload.page,
       attribution: payload.attribution,
     },
@@ -215,14 +233,91 @@ router.post("/track-phone", (req: Request, res: Response) => {
   const attribution = payload.attribution as Record<string, string> | null;
   void forwardPhoneClickToGA4({
     sessionId: attribution?.session_id ?? "unknown",
-    source: payload.source as string,
+    source,
   });
+
+  // Persist phone click as a lead row so the /admin dashboard can count it.
+  // Emergency-tagged sources (anything containing "emergency") become a
+  // distinct lead_type so we can break them out separately.
+  const leadType = /emergency/i.test(source) ? "emergency_click" : "phone_click";
+  const candidate = {
+    name: null,
+    phone: (payload.phone_number as string) ?? null,
+    email: null,
+    service: leadType === "emergency_click" ? "emergency" : null,
+    message: `Phone click from ${source}`,
+    page_url: (payload.page as string) || null,
+    utm_source: attribution?.utm_source ?? null,
+    utm_medium: attribution?.utm_medium ?? null,
+    utm_campaign: attribution?.utm_campaign ?? null,
+    gclid: attribution?.gclid ?? null,
+    fbclid: attribution?.fbclid ?? null,
+    lead_type: leadType,
+    landing_page: attribution?.landing_page ?? null,
+  };
+  const parsed = insertLeadSchema.safeParse(candidate);
+  if (parsed.success) {
+    try {
+      const lead = await insertLead(parsed.data);
+      logger.info(
+        { lead_id: lead.id, lead_type: leadType },
+        "Phone click persisted as lead"
+      );
+      void sendLeadToNotion(lead);
+    } catch (err) {
+      logger.error({ err }, "Failed to persist phone click as lead");
+    }
+  } else {
+    logger.warn({ issues: parsed.error.issues }, "Phone click lead validation failed");
+  }
 
   res.json({
     success: true,
     event_id: stored.id,
     message: "Phone click tracked",
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/track-session
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Records a visitor session in the `tracking_sessions` table. The frontend
+ * fires this once per sessionStorage-keyed session id on first page load.
+ * Idempotent on session_id — duplicate POSTs (e.g. React StrictMode double
+ * mount, page refresh) are no-ops.
+ */
+router.post("/track-session", async (req: Request, res: Response) => {
+  const payload = req.body as Record<string, unknown>;
+  const sessionId = (payload.session_id as string) || "";
+  if (!sessionId) {
+    res.status(400).json({ error: "session_id required" });
+    return;
+  }
+  const userAgent =
+    (payload.user_agent as string) || req.get("user-agent") || null;
+  try {
+    const row = await upsertSession({
+      session_id: sessionId,
+      landing_page: (payload.landing_page as string) || null,
+      referrer: (payload.referrer as string) || null,
+      utm_source: (payload.utm_source as string) || null,
+      utm_medium: (payload.utm_medium as string) || null,
+      utm_campaign: (payload.utm_campaign as string) || null,
+      gclid: (payload.gclid as string) || null,
+      fbclid: (payload.fbclid as string) || null,
+      user_agent: userAgent,
+      device_type: deviceTypeFromUserAgent(userAgent),
+    });
+    if (row) {
+      logger.info({ session_id: sessionId }, "Tracking session recorded");
+    }
+    res.json({ success: true, created: !!row });
+  } catch (err) {
+    logger.error({ err }, "Failed to record tracking session");
+    res.status(500).json({ error: "Failed to record session" });
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -291,7 +386,7 @@ router.post("/track-event", (req: Request, res: Response) => {
  *   GET /api/attribution-data?type=phone_click  → only phone clicks
  *   GET /api/attribution-data?summary=true      → grouped by utm_source
  */
-router.get("/attribution-data", (req: Request, res: Response) => {
+router.get("/attribution-data", requireAdmin, (req: Request, res: Response) => {
   const typeFilter = req.query["type"] as string | undefined;
   const showSummary = req.query["summary"] === "true";
 

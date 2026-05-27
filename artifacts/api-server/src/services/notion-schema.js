@@ -23,6 +23,8 @@ export const LEAD_PROP = {
   utmCampaign: "UTM Campaign",
   gclid: "GCLID",
   fbclid: "FBCLID",
+  leadType: "Lead Type",
+  landingPage: "Landing Page",
   createdAt: "Created At",
 };
 
@@ -66,5 +68,15 @@ export const LEAD_DB_PROPERTIES = {
   [LEAD_PROP.utmCampaign]: { rich_text: {} },
   [LEAD_PROP.gclid]: { rich_text: {} },
   [LEAD_PROP.fbclid]: { rich_text: {} },
+  [LEAD_PROP.leadType]: {
+    select: {
+      options: [
+        { name: "form_submit", color: "blue" },
+        { name: "phone_click", color: "green" },
+        { name: "emergency_click", color: "red" },
+      ],
+    },
+  },
+  [LEAD_PROP.landingPage]: { url: {} },
   [LEAD_PROP.createdAt]: { date: {} },
 };

@@ -53,6 +53,8 @@ function buildProperties(lead: Lead) {
     [LEAD_PROP.utmCampaign]: richText(lead.utm_campaign),
     [LEAD_PROP.gclid]: richText(lead.gclid),
     [LEAD_PROP.fbclid]: richText(lead.fbclid),
+    [LEAD_PROP.leadType]: selectOrNull(lead.lead_type),
+    [LEAD_PROP.landingPage]: { url: lead.landing_page ?? null },
     [LEAD_PROP.createdAt]: {
       date: { start: lead.created_at.toISOString() },
     },

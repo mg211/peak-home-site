@@ -15,12 +15,14 @@ import Contact from "@/pages/contact";
 import Emergency from "@/pages/emergency";
 import ThankYou from "@/pages/thank-you";
 import AdminLeads from "@/pages/admin-leads";
+import Admin from "@/pages/admin";
 
 // ─── Attribution & Tracking Initialization ───────────────────────────────────
 // Import the attribution capture function. This reads UTM params and click IDs
 // from the URL on first visit and stores them in sessionStorage for the session.
 import { captureAttribution } from "@/tracking/attribution";
 import { trackPageView } from "@/tracking/events";
+import { useSessionTracking } from "@/tracking/session-tracking";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +38,7 @@ const queryClient = new QueryClient();
  */
 function TrackingInit() {
   const [location] = useLocation();
+  useSessionTracking();
 
   useEffect(() => {
     // Capture UTM params / click IDs on first render (first page load).
@@ -64,7 +67,9 @@ function Router() {
       <Route path="/emergency" component={Emergency} />
       {/* /thank-you — GA4 destination conversion page. Loads after lead form submission. */}
       <Route path="/thank-you" component={ThankYou} />
-      {/* /admin/leads — internal lead dashboard (noindex, currently unauthenticated). */}
+      {/* /admin — lead-intelligence dashboard (noindex, allowlisted admins only). */}
+      <Route path="/admin" component={Admin} />
+      {/* /admin/leads — full leads table (noindex, allowlisted admins only). */}
       <Route path="/admin/leads" component={AdminLeads} />
       <Route component={NotFound} />
     </Switch>
