@@ -4,6 +4,7 @@ import trackingRouter from "./tracking";
 import leadsRouter from "./leads";
 import adminRouter from "./admin";
 import authRouter from "./auth";
+import auditRouter from "./audit";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,11 @@ router.use(leadsRouter);
  * GET /api/admin/{overview,feed,campaigns,landing-pages,sessions,sources}
  */
 router.use(adminRouter);
+
+/**
+ * Audit & lead incubation routes (admin-only).
+ * POST/GET /api/audit/*
+ */
+router.use(auditRouter);
 
 export default router;
