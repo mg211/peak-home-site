@@ -18,7 +18,12 @@
 
 import { logger } from "../lib/logger";
 import { and, eq, inArray, ne } from "drizzle-orm";
-import { db, auditJobsTable } from "@workspace/db";
+import {
+  db,
+  auditJobsTable,
+  outreachAttemptsTable,
+  outreachSequencesTable,
+} from "@workspace/db";
 import {
   claimNextJob,
   completeJob,
@@ -28,7 +33,22 @@ import {
   saveSignal,
   saveAudit,
   enqueueJobs,
+  claimDueSequences,
+  advanceSequence,
+  completeSequence,
+  stopSequenceById,
+  listContacts,
+  recordOutreach,
+  getLatestAudit,
+  updatePipelineStatus,
 } from "./repo";
+import {
+  isEmailConfigured,
+  getFromAddress,
+  sendOutreachEmail,
+} from "./email-sender";
+import { renderTemplate, type TemplateKey } from "./templates";
+import { nextStepAfter } from "./sequences";
 import { getPlaceDetails } from "./crawlers/google-places";
 import { runPsi } from "./crawlers/psi";
 import { detectTech } from "./crawlers/wappalyzer";
@@ -52,6 +72,12 @@ import type {
 
 const MAX_CONCURRENT = 3;
 const POLL_INTERVAL_MS = 3000;
+// Sequence scheduler polls less frequently than the signal job loop —
+// drips are day-scale, so hourly is plenty in production. Override via
+// env in tests/dev to run faster.
+const SEQUENCE_TICK_INTERVAL_MS = Number(
+  process.env["SEQUENCE_TICK_INTERVAL_MS"] ?? 60 * 60 * 1000,
+);
 
 let runningJobs = 0;
 let started = false;
@@ -202,6 +228,230 @@ async function tick(): Promise<void> {
   }
 }
 
+// ─── Outreach sequence scheduler ─────────────────────────────────────────
+//
+// Walks every active `outreach_sequences` row whose `next_send_at` is in
+// the past, sends the next templated touch, and either advances the row
+// to the next step or marks it completed/stopped.
+//
+// Stop conditions checked here (defense in depth — repo hooks already
+// stop sequences on reply/bounce/status changes):
+//   - business has been replied/closed/dropped
+//   - any outreach attempt for this business is replied or bounced
+//   - no valid contact email available
+//   - SendGrid is not configured (we stop with reason rather than spin)
+
+async function tickSequences(): Promise<void> {
+  const due = await claimDueSequences(25);
+  if (due.length === 0) return;
+
+  for (const seq of due) {
+    try {
+      await processSequence(seq.id);
+    } catch (err) {
+      logger.error(
+        { err, sequence_id: seq.id },
+        "[audit-worker] sequence processing failed",
+      );
+    }
+  }
+}
+
+async function processSequence(sequenceId: string): Promise<void> {
+  // Re-read the row so we never act on stale state if another tick or
+  // a stop hook updated it between claim and process.
+  const [seq] = await db
+    .select()
+    .from(outreachSequencesTable)
+    .where(eq(outreachSequencesTable.id, sequenceId))
+    .limit(1);
+  if (!seq || seq.status !== "active") return;
+
+  const business = await getBusinessById(seq.business_id);
+  if (!business) {
+    await stopSequenceById(seq.id, "business missing");
+    return;
+  }
+
+  if (
+    business.pipeline_status === "closed" ||
+    business.pipeline_status === "dropped" ||
+    business.pipeline_status === "replied"
+  ) {
+    await stopSequenceById(seq.id, `status:${business.pipeline_status}`);
+    return;
+  }
+
+  // Any reply or bounce on prior outreach short-circuits the rest of the
+  // sequence — covers the case where a webhook landed since enrollment.
+  const blockers = await db
+    .select({ id: outreachAttemptsTable.id, status: outreachAttemptsTable.status })
+    .from(outreachAttemptsTable)
+    .where(
+      and(
+        eq(outreachAttemptsTable.business_id, seq.business_id),
+        inArray(outreachAttemptsTable.status, ["replied", "bounced"]),
+      ),
+    )
+    .limit(1);
+  if (blockers.length > 0) {
+    await stopSequenceById(
+      seq.id,
+      blockers[0]!.status === "replied" ? "replied" : "bounced",
+    );
+    return;
+  }
+
+  if (!isEmailConfigured()) {
+    await stopSequenceById(seq.id, "email not configured");
+    return;
+  }
+
+  // Pick the recipient — prefer the enrollment-time contact if it's still
+  // valid, fall back to the first valid contact on the business.
+  const contacts = await listContacts(seq.business_id);
+  let toEmail = seq.to_email;
+  let contactId: string | null = seq.contact_id;
+  const enrolledContact = contactId
+    ? contacts.find((c) => c.id === contactId)
+    : null;
+  if (!enrolledContact || !enrolledContact.email_valid || !enrolledContact.email) {
+    const fallback = contacts.find(
+      (c) => c.email_valid && c.email && /.+@.+\..+/.test(c.email),
+    );
+    if (!fallback) {
+      await stopSequenceById(seq.id, "no valid contact email");
+      return;
+    }
+    toEmail = fallback.email;
+    contactId = fallback.id;
+  }
+  if (!toEmail || !/.+@.+\..+/.test(toEmail)) {
+    await stopSequenceById(seq.id, "no valid contact email");
+    return;
+  }
+
+  const audit = await getLatestAudit(seq.business_id);
+  const rendered = renderTemplate(
+    seq.template_key as TemplateKey,
+    business,
+    audit,
+  );
+  const from = getFromAddress();
+  const stepBeingSent = seq.outreach_step + 1;
+
+  // Insert the outreach row up front so we have an id to thread through
+  // SendGrid's custom_args (opens + bounce webhook bind back to it).
+  const attempt = await recordOutreach({
+    business_id: seq.business_id,
+    contact_id: contactId,
+    channel: "email",
+    template_key: seq.template_key,
+    subject: rendered.subject,
+    body: rendered.body,
+    to_email: toEmail,
+    from_email: from?.email ?? null,
+    provider: "sendgrid",
+    status: "queued",
+  });
+
+  const result = await sendOutreachEmail({
+    to: toEmail,
+    subject: rendered.subject,
+    body: rendered.body,
+    outreachId: attempt.id,
+    businessId: seq.business_id,
+  });
+
+  if (!result.ok) {
+    await db
+      .update(outreachAttemptsTable)
+      .set({
+        status: "failed",
+        bounce_reason:
+          "skipped" in result && result.skipped
+            ? result.reason
+            : "error" in result
+              ? result.error
+              : "unknown error",
+      })
+      .where(eq(outreachAttemptsTable.id, attempt.id));
+    await stopSequenceById(
+      seq.id,
+      "skipped" in result && result.skipped ? result.reason : "send failed",
+    );
+    return;
+  }
+
+  const sentAt = new Date();
+  await db
+    .update(outreachAttemptsTable)
+    .set({
+      status: "sent",
+      sent_at: sentAt,
+      provider_message_id: result.messageId,
+    })
+    .where(eq(outreachAttemptsTable.id, attempt.id));
+
+  if (
+    business.pipeline_status === "identified" ||
+    business.pipeline_status === "audited"
+  ) {
+    await updatePipelineStatus(seq.business_id, "outreach_sent");
+  }
+
+  const next = nextStepAfter(stepBeingSent);
+  if (!next) {
+    await completeSequence(seq.id, sentAt);
+    logger.info(
+      { sequence_id: seq.id, business_id: seq.business_id, step: stepBeingSent },
+      "[audit-worker] sequence completed",
+    );
+    return;
+  }
+
+  const enrolledAt = seq.enrolled_at instanceof Date
+    ? seq.enrolled_at
+    : new Date(seq.enrolled_at);
+  const nextSendAt = new Date(
+    enrolledAt.getTime() + next.day_offset * 24 * 60 * 60 * 1000,
+  );
+  await advanceSequence(seq.id, {
+    outreach_step: stepBeingSent,
+    template_key: next.template_key,
+    day_offset: next.day_offset,
+    next_send_at: nextSendAt,
+    last_sent_at: sentAt,
+  });
+  logger.info(
+    {
+      sequence_id: seq.id,
+      business_id: seq.business_id,
+      step: stepBeingSent,
+      next_step: next.outreach_step,
+      next_send_at: nextSendAt.toISOString(),
+    },
+    "[audit-worker] sequence advanced",
+  );
+}
+
+let sequenceLoopStarted = false;
+function startSequenceLoop(): void {
+  if (sequenceLoopStarted) return;
+  sequenceLoopStarted = true;
+  const loop = async () => {
+    try {
+      await tickSequences();
+    } catch (err) {
+      logger.error({ err }, "[audit-worker] sequence tick error");
+    } finally {
+      setTimeout(loop, SEQUENCE_TICK_INTERVAL_MS);
+    }
+  };
+  // Small initial delay so we don't fight the bootstrap startup.
+  setTimeout(loop, 5_000);
+}
+
 export function startAuditWorker(): void {
   if (started) return;
   started = true;
@@ -216,4 +466,11 @@ export function startAuditWorker(): void {
     }
   };
   loop();
+  startSequenceLoop();
+}
+
+// Exported for the API to trigger a tick immediately after enrollment so
+// the first touch fires without waiting on the hourly scheduler.
+export async function runSequenceTickNow(): Promise<void> {
+  await tickSequences();
 }

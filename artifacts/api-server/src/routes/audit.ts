@@ -32,7 +32,13 @@ import {
   upsertBusinessFromPlace,
   markOutreachReplied,
   markOutreachBouncedById,
+  createSequenceEnrollment,
+  getActiveSequenceForBusiness,
+  listSequencesForBusiness,
+  stopSequenceById,
 } from "../audit/repo";
+import { SEQUENCE_STEPS } from "../audit/sequences";
+import { runSequenceTickNow } from "../audit/worker";
 import {
   sendOutreachEmail,
   isEmailConfigured,
@@ -540,24 +546,34 @@ router.get(
         res.status(404).json({ error: "Not found" });
         return;
       }
-      const [audit, jobs, signalsRows, contacts, outreach] = await Promise.all([
-        getLatestAudit(id),
-        getJobStatusForBusiness(id),
-        db
-          .select()
-          .from(rawSignalsTable)
-          .where(eq(rawSignalsTable.business_id, id))
-          .orderBy(desc(rawSignalsTable.fetched_at))
-          .limit(20),
-        listContacts(id),
-        listOutreach(id),
-      ]);
+      const [audit, jobs, signalsRows, contacts, outreach, sequences] =
+        await Promise.all([
+          getLatestAudit(id),
+          getJobStatusForBusiness(id),
+          db
+            .select()
+            .from(rawSignalsTable)
+            .where(eq(rawSignalsTable.business_id, id))
+            .orderBy(desc(rawSignalsTable.fetched_at))
+            .limit(20),
+          listContacts(id),
+          listOutreach(id),
+          listSequencesForBusiness(id),
+        ]);
       // Latest signal per source
       const signals: Record<string, unknown> = {};
       for (const s of signalsRows) {
         if (!(s.source in signals)) signals[s.source] = s.payload;
       }
-      res.json({ business, audit, jobs, signals, contacts, outreach });
+      res.json({
+        business,
+        audit,
+        jobs,
+        signals,
+        contacts,
+        outreach,
+        sequences,
+      });
     } catch (err) {
       logger.error({ err }, "[audit] get business failed");
       res.status(500).json({ error: "Failed to load business" });
@@ -890,6 +906,122 @@ router.post(
     } catch (err) {
       logger.error({ err }, "[audit] mark bounced failed");
       res.status(500).json({ error: "Failed to mark bounced" });
+    }
+  },
+);
+
+// ─── POST /audit/outreach/sequence ──────────────────────────────────────
+//
+// Enroll a business in the fixed 3-touch drip sequence. The first touch
+// is scheduled for `now` and processed inline by the worker tick fired
+// immediately after enrollment — subsequent touches are picked up by the
+// hourly scheduler.
+
+router.post(
+  "/audit/outreach/sequence",
+  async (req: Request, res: Response) => {
+    const { business_id, to_email, contact_id } = req.body as {
+      business_id?: string;
+      to_email?: string;
+      contact_id?: string | null;
+    };
+    if (!business_id) {
+      res.status(400).json({ error: "business_id required" });
+      return;
+    }
+    if (!isEmailConfigured()) {
+      res.status(412).json({
+        error:
+          "Email sending not configured. Set SENDGRID_API_KEY and OUTREACH_FROM_EMAIL.",
+      });
+      return;
+    }
+    try {
+      const business = await getBusinessById(business_id);
+      if (!business) {
+        res.status(404).json({ error: "Business not found" });
+        return;
+      }
+      if (
+        business.pipeline_status === "closed" ||
+        business.pipeline_status === "dropped"
+      ) {
+        res.status(409).json({
+          error: `Cannot enroll a ${business.pipeline_status} business`,
+        });
+        return;
+      }
+      const existing = await getActiveSequenceForBusiness(business_id);
+      if (existing) {
+        res.status(409).json({
+          error: "Business already has an active sequence",
+          sequence: existing,
+        });
+        return;
+      }
+
+      // Resolve recipient — body wins, else first valid contact.
+      let resolvedEmail = to_email ?? null;
+      let resolvedContactId = contact_id ?? null;
+      if (!resolvedEmail) {
+        const contacts = await listContacts(business_id);
+        const pick = contacts.find(
+          (c) => c.email_valid && c.email && /.+@.+\..+/.test(c.email),
+        );
+        if (pick) {
+          resolvedEmail = pick.email;
+          resolvedContactId = pick.id;
+        }
+      }
+      if (!resolvedEmail || !/.+@.+\..+/.test(resolvedEmail)) {
+        res.status(400).json({
+          error: "No valid recipient email available",
+        });
+        return;
+      }
+
+      const firstStep = SEQUENCE_STEPS[0]!;
+      const enrollment = await createSequenceEnrollment({
+        business_id,
+        contact_id: resolvedContactId,
+        to_email: resolvedEmail,
+        template_key: firstStep.template_key,
+        day_offset: firstStep.day_offset,
+        next_send_at: new Date(),
+      });
+
+      // Kick the scheduler so the first touch goes out without waiting on
+      // the hourly tick. Errors here are non-fatal — the next scheduled
+      // tick will pick it up.
+      void runSequenceTickNow().catch((err) =>
+        logger.error({ err }, "[audit] inline sequence tick failed"),
+      );
+
+      res.json({ sequence: enrollment });
+    } catch (err) {
+      logger.error({ err }, "[audit] sequence enroll failed");
+      res.status(500).json({ error: "Failed to enroll in sequence" });
+    }
+  },
+);
+
+// ─── POST /audit/outreach/sequence/:id/stop ─────────────────────────────
+
+router.post(
+  "/audit/outreach/sequence/:id/stop",
+  async (req: Request, res: Response) => {
+    const id = req.params["id"] as string;
+    const { reason } = req.body as { reason?: string };
+    if (!id) {
+      res.status(400).json({ error: "id required" });
+      return;
+    }
+    try {
+      await stopSequenceById(id, reason ?? "manual_stop");
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error({ err }, "[audit] stop sequence failed");
+      res.status(500).json({ error: "Failed to stop sequence" });
     }
   },
 );

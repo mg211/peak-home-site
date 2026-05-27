@@ -147,6 +147,43 @@ export const outreachAttemptsTable = pgTable(
   ],
 );
 
+export const outreachSequencesTable = pgTable(
+  "outreach_sequences",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    business_id: uuid("business_id")
+      .notNull()
+      .references(() => businessesTable.id, { onDelete: "cascade" }),
+    contact_id: uuid("contact_id").references(() => contactsTable.id, {
+      onDelete: "set null",
+    }),
+    to_email: text("to_email"),
+    // The template that will be sent on the next step.
+    template_key: text("template_key").notNull(),
+    // Days from enrollment when the next step is scheduled to send.
+    day_offset: integer("day_offset").notNull().default(0),
+    // Number of touches already sent (0 = nothing sent yet).
+    outreach_step: integer("outreach_step").notNull().default(0),
+    // active | stopped | completed
+    status: text("status").notNull().default("active"),
+    stopped_reason: text("stopped_reason"),
+    enrolled_at: timestamp("enrolled_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    next_send_at: timestamp("next_send_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    last_sent_at: timestamp("last_sent_at", { withTimezone: true }),
+    updated_at: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("outreach_sequences_due_idx").on(t.status, t.next_send_at),
+    index("outreach_sequences_business_idx").on(t.business_id),
+  ],
+);
+
 export const auditJobsTable = pgTable(
   "audit_jobs",
   {
@@ -174,3 +211,5 @@ export type InsertAudit = typeof auditsTable.$inferInsert;
 export type Contact = typeof contactsTable.$inferSelect;
 export type OutreachAttempt = typeof outreachAttemptsTable.$inferSelect;
 export type AuditJob = typeof auditJobsTable.$inferSelect;
+export type OutreachSequence = typeof outreachSequencesTable.$inferSelect;
+export type InsertOutreachSequence = typeof outreachSequencesTable.$inferInsert;

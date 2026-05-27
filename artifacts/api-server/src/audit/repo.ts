@@ -10,12 +10,14 @@ import {
   auditsTable,
   contactsTable,
   outreachAttemptsTable,
+  outreachSequencesTable,
   auditJobsTable,
   type Business,
   type Audit,
   type RawSignal,
   type OutreachAttempt,
   type Contact,
+  type OutreachSequence,
 } from "@workspace/db";
 import type { Vertical } from "./types";
 import { SIGNAL_TTL_MS } from "./types";
@@ -337,6 +339,9 @@ export async function updatePipelineStatus(
     .set({ pipeline_status: status, updated_at: new Date() })
     .where(eq(businessesTable.id, id))
     .returning();
+  if (row && (status === "closed" || status === "dropped" || status === "replied")) {
+    await stopSequencesForBusiness(id, `status:${status}`);
+  }
   return row ?? null;
 }
 
@@ -387,6 +392,9 @@ export async function markOutreachReplied(
     })
     .where(eq(outreachAttemptsTable.id, id))
     .returning();
+  if (row?.business_id) {
+    await stopSequencesForBusiness(row.business_id, "replied");
+  }
   return row ?? null;
 }
 
@@ -463,7 +471,164 @@ export async function markOutreachBouncedById(
         ),
       );
   }
+  if (row?.business_id) {
+    await stopSequencesForBusiness(row.business_id, "bounced");
+  }
   return row ?? null;
+}
+
+// ─── Sequence enrollment helpers ─────────────────────────────────────────
+
+export async function getActiveSequenceForBusiness(
+  businessId: string,
+): Promise<OutreachSequence | null> {
+  const [row] = await db
+    .select()
+    .from(outreachSequencesTable)
+    .where(
+      and(
+        eq(outreachSequencesTable.business_id, businessId),
+        eq(outreachSequencesTable.status, "active"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+export async function listSequencesForBusiness(
+  businessId: string,
+): Promise<OutreachSequence[]> {
+  return await db
+    .select()
+    .from(outreachSequencesTable)
+    .where(eq(outreachSequencesTable.business_id, businessId))
+    .orderBy(desc(outreachSequencesTable.enrolled_at));
+}
+
+export async function createSequenceEnrollment(input: {
+  business_id: string;
+  contact_id: string | null;
+  to_email: string | null;
+  template_key: string;
+  day_offset: number;
+  next_send_at: Date;
+}): Promise<OutreachSequence> {
+  const [row] = await db
+    .insert(outreachSequencesTable)
+    .values({
+      business_id: input.business_id,
+      contact_id: input.contact_id,
+      to_email: input.to_email,
+      template_key: input.template_key,
+      day_offset: input.day_offset,
+      outreach_step: 0,
+      status: "active",
+      next_send_at: input.next_send_at,
+    })
+    .returning();
+  return row!;
+}
+
+export async function advanceSequence(
+  id: string,
+  patch: {
+    outreach_step: number;
+    template_key: string;
+    day_offset: number;
+    next_send_at: Date;
+    last_sent_at: Date;
+  },
+): Promise<void> {
+  await db
+    .update(outreachSequencesTable)
+    .set({ ...patch, updated_at: new Date() })
+    .where(eq(outreachSequencesTable.id, id));
+}
+
+export async function completeSequence(
+  id: string,
+  lastSentAt: Date,
+): Promise<void> {
+  await db
+    .update(outreachSequencesTable)
+    .set({
+      status: "completed",
+      last_sent_at: lastSentAt,
+      updated_at: new Date(),
+    })
+    .where(eq(outreachSequencesTable.id, id));
+}
+
+export async function stopSequenceById(
+  id: string,
+  reason: string,
+): Promise<void> {
+  await db
+    .update(outreachSequencesTable)
+    .set({
+      status: "stopped",
+      stopped_reason: reason,
+      updated_at: new Date(),
+    })
+    .where(
+      and(
+        eq(outreachSequencesTable.id, id),
+        eq(outreachSequencesTable.status, "active"),
+      ),
+    );
+}
+
+export async function stopSequencesForBusiness(
+  businessId: string,
+  reason: string,
+): Promise<number> {
+  const rows = await db
+    .update(outreachSequencesTable)
+    .set({
+      status: "stopped",
+      stopped_reason: reason,
+      updated_at: new Date(),
+    })
+    .where(
+      and(
+        eq(outreachSequencesTable.business_id, businessId),
+        eq(outreachSequencesTable.status, "active"),
+      ),
+    )
+    .returning({ id: outreachSequencesTable.id });
+  return rows.length;
+}
+
+/**
+ * Atomically lease up to `limit` due active enrollments by pushing
+ * their `next_send_at` an hour into the future. SKIP LOCKED + the
+ * `next_send_at <= NOW()` predicate prevents the same row from being
+ * leased twice by concurrent ticks (inline post-enrollment tick + the
+ * scheduled hourly tick + any future multi-instance deploy).
+ *
+ * If processing succeeds the row is advanced/completed normally; if it
+ * crashes mid-flight, the bumped next_send_at acts as a retry lease so
+ * the next tick will re-pick it up after the lease expires.
+ */
+export async function claimDueSequences(
+  limit = 25,
+): Promise<OutreachSequence[]> {
+  const result = await db.execute(sql`
+    UPDATE outreach_sequences
+    SET next_send_at = NOW() + INTERVAL '1 hour',
+        updated_at   = NOW()
+    WHERE id IN (
+      SELECT id FROM outreach_sequences
+      WHERE status = 'active' AND next_send_at <= NOW()
+      ORDER BY next_send_at ASC
+      LIMIT ${limit}
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING *
+  `);
+  const rows = (result as unknown as { rows?: unknown[] }).rows ??
+    (result as unknown as unknown[]);
+  return (Array.isArray(rows) ? rows : []) as OutreachSequence[];
 }
 
 export async function getOutreachById(

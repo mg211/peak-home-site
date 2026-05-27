@@ -9,6 +9,7 @@ import {
   type BusinessDetail,
   type EmailConfig,
   type OutreachAttempt,
+  type OutreachSequence,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -131,6 +132,37 @@ export default function BusinessDetailPage() {
       toast({ title: "Send failed", description: e.message, variant: "destructive" }),
   });
 
+  const enrollSequence = useMutation({
+    mutationFn: () =>
+      api.post<{ sequence: OutreachSequence }>(`/audit/outreach/sequence`, {
+        business_id: id,
+        to_email: toEmail || null,
+        contact_id: contactId,
+      }),
+    onSuccess: () => {
+      toast({
+        title: "Sequence started",
+        description: "First touch is sending now; follow-ups are scheduled.",
+      });
+      qc.invalidateQueries({ queryKey: ["business", id] });
+    },
+    onError: (e: Error) =>
+      toast({ title: "Enroll failed", description: e.message, variant: "destructive" }),
+  });
+
+  const stopSequence = useMutation({
+    mutationFn: (sequenceId: string) =>
+      api.post(`/audit/outreach/sequence/${sequenceId}/stop`, {
+        reason: "manual_stop",
+      }),
+    onSuccess: () => {
+      toast({ title: "Sequence stopped" });
+      qc.invalidateQueries({ queryKey: ["business", id] });
+    },
+    onError: (e: Error) =>
+      toast({ title: "Stop failed", description: e.message, variant: "destructive" }),
+  });
+
   // Log as already-sent (manual workflow)
   const logOutreach = useMutation({
     mutationFn: () =>
@@ -195,10 +227,17 @@ export default function BusinessDetailPage() {
     return <div className="p-8 text-destructive">Error: {(detail.error as Error).message}</div>;
   if (!detail.data) return null;
 
-  const { business: b, audit, jobs, signals, contacts, outreach } = detail.data;
+  const { business: b, audit, jobs, signals, contacts, outreach, sequences } = detail.data;
   const sub = audit?.sub_scores ?? {};
   const canSend =
     !!emailCfg.data?.configured && /.+@.+\..+/.test(toEmail) && draftSubject && draftBody;
+  const activeSequence = sequences.find((s) => s.status === "active") ?? null;
+  const canEnroll =
+    !!emailCfg.data?.configured &&
+    !activeSequence &&
+    /.+@.+\..+/.test(toEmail) &&
+    b.pipeline_status !== "closed" &&
+    b.pipeline_status !== "dropped";
 
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
@@ -350,6 +389,23 @@ export default function BusinessDetailPage() {
               >
                 {sendEmail.isPending ? "Sending…" : "Send email"}
               </Button>
+              <Button
+                onClick={() => enrollSequence.mutate()}
+                disabled={enrollSequence.isPending || !canEnroll}
+                variant="secondary"
+                data-testid="button-send-sequence"
+                title={
+                  !emailCfg.data?.configured
+                    ? "SENDGRID_API_KEY + OUTREACH_FROM_EMAIL required"
+                    : activeSequence
+                      ? "Sequence already active"
+                      : !/.+@.+\..+/.test(toEmail)
+                        ? "Enter a recipient email"
+                        : "Enroll in a 3-touch follow-up sequence"
+                }
+              >
+                {enrollSequence.isPending ? "Enrolling…" : "Send sequence"}
+              </Button>
               <Button onClick={copy} variant="outline" data-testid="button-copy">
                 Copy to clipboard
               </Button>
@@ -365,6 +421,63 @@ export default function BusinessDetailPage() {
           </div>
         )}
       </Card>
+
+      {sequences.length > 0 && (
+        <Card className="p-4">
+          <div className="text-sm font-semibold mb-2">
+            Drip sequences ({sequences.length})
+          </div>
+          <ul className="space-y-2 text-sm">
+            {sequences.map((s) => (
+              <li
+                key={s.id}
+                className="border-l-2 border-muted pl-3"
+                data-testid={`sequence-${s.id}`}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="flex items-center gap-2 flex-wrap">
+                    <Badge
+                      variant={
+                        s.status === "active"
+                          ? "default"
+                          : s.status === "completed"
+                            ? "secondary"
+                            : "outline"
+                      }
+                    >
+                      {s.status}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      step {s.outreach_step}/3 ·{" "}
+                      {s.status === "active"
+                        ? `next ${TEMPLATE_LABELS[s.template_key] ?? s.template_key} on ${new Date(s.next_send_at).toLocaleDateString()}`
+                        : s.stopped_reason
+                          ? `stopped: ${s.stopped_reason}`
+                          : `last sent ${s.last_sent_at ? new Date(s.last_sent_at).toLocaleDateString() : "—"}`}
+                    </span>
+                    {s.to_email && (
+                      <span className="text-xs text-muted-foreground">
+                        → {s.to_email}
+                      </span>
+                    )}
+                  </span>
+                  {s.status === "active" && (
+                    <button
+                      type="button"
+                      className="text-xs text-destructive hover:underline"
+                      onClick={() => stopSequence.mutate(s.id)}
+                      disabled={stopSequence.isPending}
+                      data-testid={`button-stop-sequence-${s.id}`}
+                    >
+                      Stop
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="p-4">

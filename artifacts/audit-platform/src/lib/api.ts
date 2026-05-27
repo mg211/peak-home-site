@@ -129,6 +129,22 @@ export type BusinessListItem = Business & {
   jobs: { queued: number; running: number; done: number; failed: number };
 };
 
+export type OutreachSequence = {
+  id: string;
+  business_id: string;
+  contact_id: string | null;
+  to_email: string | null;
+  template_key: string;
+  day_offset: number;
+  outreach_step: number;
+  status: "active" | "stopped" | "completed";
+  stopped_reason: string | null;
+  enrolled_at: string;
+  next_send_at: string;
+  last_sent_at: string | null;
+  updated_at: string;
+};
+
 export type BusinessDetail = {
   business: Business;
   audit: Audit | null;
@@ -136,6 +152,7 @@ export type BusinessDetail = {
   signals: Record<string, unknown>;
   contacts: Contact[];
   outreach: OutreachAttempt[];
+  sequences: OutreachSequence[];
 };
 
 export const PIPELINE_STATUSES = [
