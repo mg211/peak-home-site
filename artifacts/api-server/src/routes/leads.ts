@@ -16,9 +16,39 @@ import { getAllLeads } from "../database/leads-repo";
 
 const router: IRouter = Router();
 
+/**
+ * Comma-separated allowlist of emails permitted to view the admin
+ * dashboard. Configured via the ADMIN_EMAILS env var. Comparison is
+ * case-insensitive. If the env var is unset, no one is allowed in —
+ * fail closed.
+ */
+function getAdminEmails(): Set<string> {
+  const raw = process.env["ADMIN_EMAILS"] ?? "";
+  return new Set(
+    raw
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function isAllowedAdmin(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return getAdminEmails().has(email.toLowerCase());
+}
+
 router.get("/admin/leads", async (req: Request, res: Response) => {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  if (!isAllowedAdmin(req.user.email)) {
+    logger.warn(
+      { user_id: req.user.id, email: req.user.email },
+      "Admin access denied — email not on ADMIN_EMAILS allowlist",
+    );
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
