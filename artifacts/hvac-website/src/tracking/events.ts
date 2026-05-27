@@ -43,7 +43,7 @@
  */
 
 import { pushToDataLayer } from "./gtm";
-import { getAttribution, type AttributionData } from "./attribution";
+import { captureAttribution, type AttributionData } from "./attribution";
 
 /**
  * The base URL for all server-side tracking API calls.
@@ -65,11 +65,21 @@ async function forwardToServer(
   endpoint: string,
   payload: Record<string, unknown>
 ): Promise<void> {
-  const attribution = getAttribution();
+  // captureAttribution() is used instead of getAttribution() so that
+  // visitor_id and session_id are always present — even if sessionStorage was
+  // cleared, storage was blocked, or attribution was stored before those fields
+  // were introduced. captureAttribution() generates fresh IDs when needed and
+  // backfills any old attribution blob that is missing them.
+  const attribution = captureAttribution();
 
   const body = {
     ...payload,
     attribution,                                // Attach full attribution context
+    // Also surface visitor_id / session_id at the top level of the body so the
+    // server's fallback path (payload.visitor_id / payload.session_id) can find
+    // them even when the attribution object is stripped or not parsed.
+    visitor_id: attribution.visitor_id,
+    session_id: attribution.session_id,
     page: window.location.pathname,             // Current page at time of event
     timestamp: new Date().toISOString(),
     user_agent: navigator.userAgent,
