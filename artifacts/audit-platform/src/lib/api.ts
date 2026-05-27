@@ -59,6 +59,7 @@ export type Business = {
   review_count: number | null;
   pipeline_status: string;
   notes: string | null;
+  is_test: boolean;
   created_at: string;
   updated_at: string;
 };

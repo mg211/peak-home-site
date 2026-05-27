@@ -59,8 +59,19 @@ import {
   type Vertical,
   type Msa,
 } from "../audit/types";
-import { db, rawSignalsTable, outreachAttemptsTable } from "@workspace/db";
+import {
+  db,
+  rawSignalsTable,
+  outreachAttemptsTable,
+  businessesTable,
+  contactsTable,
+  auditsTable,
+} from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
+import {
+  SAMPLE_HVAC_FIXTURES,
+  SEED_HVAC_PLACE_ID_PREFIX,
+} from "../audit/sample-hvac-fixtures";
 
 const router: IRouter = Router();
 
@@ -1022,6 +1033,122 @@ router.post(
     } catch (err) {
       logger.error({ err }, "[audit] stop sequence failed");
       res.status(500).json({ error: "Failed to stop sequence" });
+    }
+  },
+);
+
+// ─── POST /audit/admin/seed-sample-hvac ─────────────────────────────────
+//
+// Inserts ~12 realistic Metro Atlanta HVAC fixtures directly into the
+// businesses/contacts/audits tables (no Google Places call, no PSI /
+// wappalyzer worker enqueue). Idempotent via the synthetic
+// `seed:hvac:` gbp_place_id prefix — re-clicking the dashboard button
+// returns `{ inserted: 0, skipped: 12 }`.
+router.post(
+  "/audit/admin/seed-sample-hvac",
+  async (_req: Request, res: Response) => {
+    let inserted = 0;
+    let skipped = 0;
+    try {
+      for (const fx of SAMPLE_HVAC_FIXTURES) {
+        // Per-fixture transaction so a single failing fixture doesn't
+        // leave half-inserted child rows behind.
+        await db.transaction(async (tx) => {
+          // Race-safe upsert: ON CONFLICT DO NOTHING returns no row when
+          // the fixture already exists; we then look it up and self-heal
+          // any missing contact/audit children (in case a prior run
+          // crashed between the inserts).
+          const insertedRows = await tx
+            .insert(businessesTable)
+            .values({
+              name: fx.business.name,
+              vertical: fx.business.vertical,
+              city: fx.business.city,
+              state: fx.business.state,
+              msa: fx.business.msa,
+              website_url: fx.business.website_url,
+              phone: fx.business.phone,
+              gbp_place_id: fx.business.gbp_place_id,
+              rating: fx.business.rating.toString(),
+              review_count: fx.business.review_count,
+              lat: fx.business.lat?.toString() ?? null,
+              lng: fx.business.lng?.toString() ?? null,
+              pipeline_status: fx.business.pipeline_status,
+              is_test: true,
+            })
+            .onConflictDoNothing({ target: businessesTable.gbp_place_id })
+            .returning({ id: businessesTable.id });
+
+          let businessId: string;
+          const isNew = insertedRows.length > 0;
+          if (isNew) {
+            businessId = insertedRows[0]!.id;
+            inserted++;
+          } else {
+            const [row] = await tx
+              .select({ id: businessesTable.id })
+              .from(businessesTable)
+              .where(eq(businessesTable.gbp_place_id, fx.business.gbp_place_id))
+              .limit(1);
+            if (!row) return; // shouldn't happen
+            businessId = row.id;
+            skipped++;
+          }
+
+          // Insert contact only if this business has none yet (self-heal
+          // on reruns where a prior crash left a business without its
+          // contact).
+          const existingContacts = await tx
+            .select({ id: contactsTable.id })
+            .from(contactsTable)
+            .where(eq(contactsTable.business_id, businessId))
+            .limit(1);
+          if (existingContacts.length === 0) {
+            await tx.insert(contactsTable).values({
+              business_id: businessId,
+              first_name: fx.contact.first_name,
+              last_name: fx.contact.last_name,
+              role: fx.contact.role,
+              email: fx.contact.email,
+              phone: fx.contact.phone,
+              source: "manual",
+              is_test: true,
+            });
+          }
+
+          if (fx.audit) {
+            const existingAudit = await tx
+              .select({ id: auditsTable.id })
+              .from(auditsTable)
+              .where(eq(auditsTable.business_id, businessId))
+              .limit(1);
+            if (existingAudit.length === 0) {
+              await tx.insert(auditsTable).values({
+                business_id: businessId,
+                opportunity_score: fx.audit.opportunity_score,
+                sub_scores: fx.audit.sub_scores,
+                talking_points: fx.audit.talking_points,
+                incubation_difficulty: fx.audit.incubation_difficulty,
+              });
+            }
+          }
+        });
+      }
+
+      const total = await db
+        .select({ id: businessesTable.id })
+        .from(businessesTable)
+        .where(eq(businessesTable.is_test, true));
+
+      logger.info(
+        { inserted, skipped, total: total.length, prefix: SEED_HVAC_PLACE_ID_PREFIX },
+        "[audit] seeded sample HVAC businesses",
+      );
+
+      res.json({ inserted, skipped, total: total.length });
+    } catch (err) {
+      logger.error({ err, inserted, skipped }, "[audit] seed-sample-hvac failed");
+      res.status(500).json({ error: "Failed to seed sample HVAC leads" });
     }
   },
 );

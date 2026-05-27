@@ -40,6 +40,7 @@ export const businessesTable = pgTable(
     lng: numeric("lng"),
     pipeline_status: text("pipeline_status").notNull().default("identified"),
     notes: text("notes"),
+    is_test: boolean("is_test").notNull().default(false),
     created_at: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -110,6 +111,7 @@ export const contactsTable = pgTable("contacts", {
   source: text("source"), // gbp | website | manual
   email_valid: boolean("email_valid").notNull().default(true),
   verified_at: timestamp("verified_at", { withTimezone: true }),
+  is_test: boolean("is_test").notNull().default(false),
 });
 
 export const outreachAttemptsTable = pgTable(

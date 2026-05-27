@@ -50,6 +50,20 @@
       "when": 1779907200000,
       "tag": "0006_backfill_business_msa",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1779908400000,
+      "tag": "0007_outreach_sequences",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1779909600000,
+      "tag": "0008_add_is_test_to_businesses_contacts",
+      "breakpoints": true
     }
   ]
 }

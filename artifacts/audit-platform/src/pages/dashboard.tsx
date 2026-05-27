@@ -228,6 +228,27 @@ export default function DashboardPage() {
       }),
   });
 
+  const seedSampleHvac = useMutation({
+    mutationFn: () =>
+      api.post<{ inserted: number; skipped: number; total: number }>(
+        "/audit/admin/seed-sample-hvac",
+        {},
+      ),
+    onSuccess: (r) => {
+      toast({
+        title: `Sample HVAC seeded`,
+        description: `Inserted ${r.inserted}, skipped ${r.skipped} (already present). ${r.total} test rows total.`,
+      });
+      qc.invalidateQueries({ queryKey: ["businesses"] });
+    },
+    onError: (e: Error) =>
+      toast({
+        title: "Seed sample HVAC failed",
+        description: e.message,
+        variant: "destructive",
+      }),
+  });
+
   const cancelLeg = useMutation({
     mutationFn: (leg: { msa: string; vertical: string }) =>
       api.post<SeedJob>(
@@ -358,6 +379,16 @@ export default function DashboardPage() {
               {seedJob.cancelled ? "Cancelling…" : "Cancel"}
             </Button>
           )}
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => seedSampleHvac.mutate()}
+            disabled={seedSampleHvac.isPending}
+            data-testid="button-seed-sample-hvac"
+            title="Insert ~12 fake HVAC businesses (no API calls) for local demo + testing"
+          >
+            {seedSampleHvac.isPending ? "Seeding sample…" : "Seed sample HVAC leads"}
+          </Button>
         </div>
         <p className="text-xs text-muted-foreground">
           Seeding runs all 12 verticals × 2 metros (24 Places queries). Use the
@@ -646,9 +677,20 @@ export default function DashboardPage() {
                       </span>
                     </td>
                     <td className="py-2 pr-3">
-                      <Link href={`/business/${b.id}`} className="font-medium hover:underline">
-                        {b.name}
-                      </Link>
+                      <div className="flex items-center gap-1.5">
+                        <Link href={`/business/${b.id}`} className="font-medium hover:underline">
+                          {b.name}
+                        </Link>
+                        {b.is_test && (
+                          <Badge
+                            variant="outline"
+                            className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] px-1.5 py-0"
+                            data-testid={`badge-test-${b.id}`}
+                          >
+                            TEST
+                          </Badge>
+                        )}
+                      </div>
                       <div className="text-xs text-muted-foreground">{b.phone ?? ""}</div>
                     </td>
                     <td className="py-2 pr-3 text-muted-foreground">{b.vertical ?? "—"}</td>
