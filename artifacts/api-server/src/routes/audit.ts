@@ -67,7 +67,7 @@ import {
   contactsTable,
   auditsTable,
 } from "@workspace/db";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, like } from "drizzle-orm";
 import {
   SAMPLE_HVAC_FIXTURES,
   SEED_HVAC_PLACE_ID_PREFIX,
@@ -1138,7 +1138,7 @@ router.post(
       const total = await db
         .select({ id: businessesTable.id })
         .from(businessesTable)
-        .where(eq(businessesTable.is_test, true));
+        .where(like(businessesTable.gbp_place_id, `${SEED_HVAC_PLACE_ID_PREFIX}%`));
 
       logger.info(
         { inserted, skipped, total: total.length, prefix: SEED_HVAC_PLACE_ID_PREFIX },

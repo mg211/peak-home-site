@@ -410,7 +410,23 @@ export const SAMPLE_HVAC_FIXTURES: SampleHvacFixture[] = [
       email: SAMPLE_OPERATOR_EMAIL,
       phone: "(404) 555-0166",
     },
-    audit: null,
+    audit: {
+      opportunity_score: 67,
+      sub_scores: {
+        visibility: 50,
+        conversion: 55,
+        paid_social: 75,
+        paid_search: 70,
+        tracking: 80,
+        reputation: 30,
+      },
+      talking_points: [
+        "No GA4 events firing — paid clicks can't be attributed to leads.",
+        "Mobile site has no sticky click-to-call — losing 30%+ of mobile conversions.",
+        "174 reviews at 4.6★ but homepage doesn't display rating or testimonials above the fold.",
+      ],
+      incubation_difficulty: "easy",
+    },
   },
   {
     business: {
@@ -435,7 +451,23 @@ export const SAMPLE_HVAC_FIXTURES: SampleHvacFixture[] = [
       email: SAMPLE_OPERATOR_EMAIL,
       phone: "(770) 555-0135",
     },
-    audit: null,
+    audit: {
+      opportunity_score: 71,
+      sub_scores: {
+        visibility: 60,
+        conversion: 70,
+        paid_social: 80,
+        paid_search: 75,
+        tracking: 85,
+        reputation: 35,
+      },
+      talking_points: [
+        "Zero tracking infrastructure — no GA4, no GTM, no Meta Pixel.",
+        "Only 102 reviews despite 8+ years in business — review-collection automation overdue.",
+        "Site loads in 6.1s on mobile — easily a 25% conversion lift available.",
+      ],
+      incubation_difficulty: "easy",
+    },
   },
   {
     business: {
@@ -460,7 +492,23 @@ export const SAMPLE_HVAC_FIXTURES: SampleHvacFixture[] = [
       email: SAMPLE_OPERATOR_EMAIL,
       phone: "(678) 555-0148",
     },
-    audit: null,
+    audit: {
+      opportunity_score: 60,
+      sub_scores: {
+        visibility: 45,
+        conversion: 60,
+        paid_search: 55,
+        paid_social: 65,
+        tracking: 70,
+        reputation: 40,
+      },
+      talking_points: [
+        "Google Ads detected but no conversion tracking — can't optimize for cost-per-lead.",
+        "Site copy is generic — no Johns Creek / North Fulton geo-targeting in titles or H1s.",
+        "Phone number isn't a tel: link on mobile — extra friction on every call.",
+      ],
+      incubation_difficulty: "medium",
+    },
   },
   {
     business: {
@@ -485,7 +533,23 @@ export const SAMPLE_HVAC_FIXTURES: SampleHvacFixture[] = [
       email: SAMPLE_OPERATOR_EMAIL,
       phone: "(770) 555-0192",
     },
-    audit: null,
+    audit: {
+      opportunity_score: 56,
+      sub_scores: {
+        visibility: 35,
+        conversion: 50,
+        paid_search: 60,
+        paid_social: 65,
+        tracking: 55,
+        reputation: 20,
+      },
+      talking_points: [
+        "4.7★ / 263 reviews is best-in-class for Dunwoody but isn't surfaced anywhere on the site.",
+        "GA4 installed but only the default page_view event — no form_submit or call_click events.",
+        "Running Google Ads on brand keywords only — missing the wider service-area opportunity.",
+      ],
+      incubation_difficulty: "medium",
+    },
   },
 ];
 
