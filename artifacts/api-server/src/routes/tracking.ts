@@ -36,6 +36,7 @@
  *   - Queue a CallRail webhook response for call tracking enrichment
  */
 
+import { createHash } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { logger } from "../lib/logger";
 import {
@@ -54,6 +55,41 @@ import { upsertSession } from "../database/sessions-repo";
 import { sendLeadToNotion } from "../services/notion";
 import { insertLeadSchema } from "@workspace/db";
 import { requireAdmin } from "../middleware/require-admin";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// URL namespace (RFC 4122 §4.3) used as the UUID v5 namespace for legacy IDs.
+const LEGACY_NS_BYTES = Buffer.from("6ba7b81109dad11d180b400c04fd430c8", "hex");
+
+/**
+ * Converts a legacy session string (e.g. "1748303184123-ab3c4d5") to a
+ * deterministic UUID v5 so that identical legacy IDs always map to the
+ * same UUID, preserving the `onConflictDoNothing(session_id)` idempotency
+ * guarantee of the legacy `/api/track-session` route.
+ */
+function legacyIdToUUIDv5(id: string): string {
+  const hash = createHash("sha1")
+    .update(Buffer.concat([LEGACY_NS_BYTES, Buffer.from(id, "utf8")]))
+    .digest();
+  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[8] = (hash[8] & 0x3f) | 0x80;
+  const h = hash.toString("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * Returns the value unchanged if it is already a valid UUID. Otherwise maps
+ * it deterministically to a UUID v5 (non-null input) or generates a fresh
+ * random UUID (null / undefined). This ensures the uuid-typed DB columns
+ * never receive an invalid value while preserving idempotency for callers
+ * that always pass the same legacy ID string.
+ */
+function toUUID(value: string | undefined | null): string {
+  if (!value) return crypto.randomUUID();
+  if (UUID_RE.test(value)) return value;
+  return legacyIdToUUIDv5(value);
+}
 
 /**
  * Crude user-agent → device type classifier. Avoids pulling in a dep like
@@ -292,11 +328,14 @@ router.post("/track-phone", async (req: Request, res: Response) => {
  */
 router.post("/track-session", async (req: Request, res: Response) => {
   const payload = req.body as Record<string, unknown>;
-  const sessionId = (payload.session_id as string) || "";
-  if (!sessionId) {
+  const rawId = (payload.session_id as string) || "";
+  if (!rawId) {
     res.status(400).json({ error: "session_id required" });
     return;
   }
+  // Legacy frontend sends `Date.now()-random` style IDs; coerce to UUID so the
+  // DB column (uuid type) never receives an invalid value.
+  const sessionId = toUUID(rawId);
   const userAgent =
     (payload.user_agent as string) || req.get("user-agent") || null;
   try {
@@ -316,6 +355,77 @@ router.post("/track-session", async (req: Request, res: Response) => {
       logger.info({ session_id: sessionId }, "Tracking session recorded");
     }
     res.json({ success: true, created: !!row });
+  } catch (err) {
+    logger.error({ err }, "Failed to record tracking session");
+    res.status(500).json({ error: "Failed to record session" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/tracking/session  (canonical endpoint — frontend will call this)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Canonical session endpoint. Accepts an attribution payload, generates a
+ * session_id UUID if one is not provided, saves the row, and returns
+ * { success: true, session_id } to the caller.
+ *
+ * Idempotent on session_id — duplicate POSTs are no-ops (onConflictDoNothing).
+ *
+ * Expected body:
+ * {
+ *   session_id?:   string (UUID),
+ *   visitor_id?:   string (UUID),
+ *   landing_page?: string,
+ *   referrer?:     string,
+ *   utm_source?:   string,
+ *   utm_medium?:   string,
+ *   utm_campaign?: string,
+ *   gclid?:        string,
+ *   fbclid?:       string,
+ *   browser?:      string,
+ *   device_type?:  string,
+ * }
+ */
+router.post("/tracking/session", async (req: Request, res: Response) => {
+  const payload = req.body as Record<string, unknown>;
+
+  // Validate that provided values are proper UUIDs; generate fresh ones if not.
+  const sessionId = toUUID(payload.session_id as string | undefined);
+  const visitorId = toUUID(payload.visitor_id as string | undefined);
+
+  const userAgent =
+    (payload.user_agent as string) || req.get("user-agent") || null;
+
+  const ipAddress =
+    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+    req.socket.remoteAddress ||
+    null;
+
+  try {
+    const row = await upsertSession({
+      session_id: sessionId,
+      visitor_id: visitorId,
+      landing_page: (payload.landing_page as string) || null,
+      referrer: (payload.referrer as string) || null,
+      utm_source: (payload.utm_source as string) || null,
+      utm_medium: (payload.utm_medium as string) || null,
+      utm_campaign: (payload.utm_campaign as string) || null,
+      gclid: (payload.gclid as string) || null,
+      fbclid: (payload.fbclid as string) || null,
+      user_agent: userAgent,
+      device_type:
+        (payload.device_type as string) ||
+        deviceTypeFromUserAgent(userAgent),
+      browser: (payload.browser as string) || null,
+      ip_address: ipAddress,
+    });
+
+    if (row) {
+      logger.info({ session_id: sessionId, visitor_id: visitorId }, "Session created");
+    }
+
+    res.json({ success: true, session_id: sessionId });
   } catch (err) {
     logger.error({ err }, "Failed to record tracking session");
     res.status(500).json({ error: "Failed to record session" });
