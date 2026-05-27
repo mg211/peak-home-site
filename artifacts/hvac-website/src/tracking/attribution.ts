@@ -40,6 +40,11 @@
  * This dual-storage approach ensures UTM params and gclid values survive
  * the full lead flow even when visitors navigate between tabs.
  *
+ * VISITOR IDENTITY:
+ * `visitor_id` is a UUID v4 stored in localStorage that never changes for a
+ * given browser. It lets you correlate a visitor who calls today with a form
+ * they submitted last week — even across multiple sessions.
+ *
  * HIDDEN FORM FIELDS:
  * Attribution values are also injected into lead forms as hidden fields
  * so they're included in the POST /track-lead payload. This is important for
@@ -49,6 +54,8 @@
 
 const SESSION_KEY = "rrhe_attribution";
 const LOCAL_KEY = "rrhe_attribution_persist";
+const VISITOR_KEY = "rrhe_visitor_id";
+const SESSION_ID_KEY = "rrhe_session_id";
 
 /**
  * All the attribution identifiers we capture on arrival.
@@ -66,13 +73,53 @@ export interface AttributionData {
   referrer: string | null;   // The referring website (if any)
   timestamp: string;         // ISO 8601 timestamp of first visit
   session_id: string;        // Random ID to group events in one session
+  visitor_id: string;        // Persistent UUID for this browser (survives across sessions)
+  device_type: "mobile" | "tablet" | "desktop"; // Client-side device classification
 }
 
 /**
  * Generate a simple random session ID.
+ * Uses crypto.randomUUID() when available (all modern browsers), falls back
+ * to a timestamp+random string for older environments.
  */
 function generateSessionId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+/**
+ * Get or create a persistent visitor ID stored in localStorage.
+ * This UUID never changes for a given browser — it links sessions across visits.
+ */
+function getOrCreateVisitorId(): string {
+  try {
+    const existing = localStorage.getItem(VISITOR_KEY);
+    if (existing) return existing;
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    // localStorage may be blocked (private mode, iframe restrictions).
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+}
+
+/**
+ * Classify the visitor's device type from the User-Agent string.
+ * Runs client-side so it can be sent with the session payload before the
+ * server receives it.
+ */
+function detectDeviceType(): "mobile" | "tablet" | "desktop" {
+  const ua = navigator.userAgent.toLowerCase();
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobi))/.test(ua)) return "tablet";
+  if (/mobi|iphone|ipod|android|blackberry|iemobile|opera mini/.test(ua))
+    return "mobile";
+  return "desktop";
 }
 
 /**
@@ -88,11 +135,22 @@ function generateSessionId(): string {
  * ──────────────────────────────────────────────────────────────────────────
  */
 export function captureAttribution(): AttributionData {
+  // visitor_id is always read/created first — it's independent of session
+  const visitor_id = getOrCreateVisitorId();
+  const device_type = detectDeviceType();
+
   // 1. Try sessionStorage first (current tab)
   const sessionStored = sessionStorage.getItem(SESSION_KEY);
   if (sessionStored) {
     try {
-      return JSON.parse(sessionStored) as AttributionData;
+      const cached = JSON.parse(sessionStored) as AttributionData;
+      // Backfill visitor_id / device_type for data captured before this task ran
+      if (!cached.visitor_id || !cached.device_type) {
+        const enriched: AttributionData = { ...cached, visitor_id, device_type };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(enriched));
+        return enriched;
+      }
+      return cached;
     } catch {
       // Corrupt data — fall through
     }
@@ -103,9 +161,10 @@ export function captureAttribution(): AttributionData {
   if (localStored) {
     try {
       const existing = JSON.parse(localStored) as AttributionData;
+      const enriched: AttributionData = { ...existing, visitor_id, device_type };
       // Re-hydrate sessionStorage from localStorage for this tab
-      sessionStorage.setItem(SESSION_KEY, localStored);
-      return existing;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(enriched));
+      return enriched;
     } catch {
       // Corrupt data — fall through and re-capture
     }
@@ -126,6 +185,8 @@ export function captureAttribution(): AttributionData {
     referrer:     document.referrer || null,
     timestamp:    new Date().toISOString(),
     session_id:   generateSessionId(),
+    visitor_id,
+    device_type,
   };
 
   const serialized = JSON.stringify(data);
@@ -136,6 +197,14 @@ export function captureAttribution(): AttributionData {
   // Store in localStorage (persists across tabs and sessions)
   // This ensures attribution survives to a /thank-you page opened in new tab
   localStorage.setItem(LOCAL_KEY, serialized);
+
+  // Also persist session_id separately so it can be read back after a
+  // server-confirmed response updates it (see session-tracking.ts).
+  try {
+    localStorage.setItem(SESSION_ID_KEY, data.session_id);
+  } catch {
+    // best-effort
+  }
 
   if (import.meta.env.DEV) {
     console.groupCollapsed("[Attribution] Captured session attribution");
@@ -172,6 +241,46 @@ export function getAttribution(): AttributionData | null {
 }
 
 /**
+ * Persist a server-confirmed session_id to localStorage so it can be read
+ * by subsequent sessions or tabs (e.g. /thank-you page).
+ * Called by session-tracking.ts after a successful POST /api/tracking/session.
+ */
+export function persistSessionId(sessionId: string): void {
+  try {
+    localStorage.setItem(SESSION_ID_KEY, sessionId);
+    // Also update the session_id in the stored attribution blobs so that
+    // subsequent calls to getAttributionForForm() send the server-confirmed UUID.
+    const update = (raw: string | null): void => {
+      if (!raw) return;
+      try {
+        const obj = JSON.parse(raw) as AttributionData;
+        obj.session_id = sessionId;
+        return; // reference assignment won't help — handled in the callers below
+      } catch { /* ignore */ }
+    };
+    const sessionRaw = sessionStorage.getItem(SESSION_KEY);
+    const localRaw = localStorage.getItem(LOCAL_KEY);
+    if (sessionRaw) {
+      try {
+        const obj = JSON.parse(sessionRaw) as AttributionData;
+        obj.session_id = sessionId;
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(obj));
+      } catch { /* ignore */ }
+    }
+    if (localRaw) {
+      try {
+        const obj = JSON.parse(localRaw) as AttributionData;
+        obj.session_id = sessionId;
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(obj));
+      } catch { /* ignore */ }
+    }
+    void update; // suppress unused warning
+  } catch {
+    // localStorage may be blocked
+  }
+}
+
+/**
  * Build an object of attribution values suitable for:
  *   - Injecting as hidden form fields
  *   - Adding to a POST /track-lead payload
@@ -193,6 +302,7 @@ export function getAttributionForForm(): Record<string, string> {
   const fields: (keyof AttributionData)[] = [
     "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
     "gclid", "fbclid", "landing_page", "referrer", "session_id", "timestamp",
+    "visitor_id", "device_type",
   ];
 
   for (const key of fields) {
