@@ -192,9 +192,24 @@ router.get("/admin/landing-pages", async (_req: Request, res: Response) => {
 
 router.get("/admin/sessions", async (req: Request, res: Response) => {
   const campaign = req.query.utm_campaign;
+  const fromRaw = req.query.from;
+  const toRaw = req.query.to;
   try {
     if (typeof campaign === "string" && campaign.length > 0) {
-      const items = await getSessionsByCampaignName(campaign);
+      const parseDate = (v: unknown): Date | undefined => {
+        if (typeof v !== "string" || v.length === 0) return undefined;
+        const d = new Date(v);
+        return isNaN(d.getTime()) ? undefined : d;
+      };
+      const from = parseDate(fromRaw);
+      const to = parseDate(toRaw);
+      if ((fromRaw && !from) || (toRaw && !to)) {
+        res
+          .status(400)
+          .json({ error: "Invalid 'from' or 'to' date (expected ISO string)" });
+        return;
+      }
+      const items = await getSessionsByCampaignName(campaign, { from, to });
       res.json({ items });
     } else {
       const items = await getRecentSessions(50);

@@ -14,7 +14,7 @@ import {
   type InsertTrackingSession,
   type TrackingSession,
 } from "@workspace/db";
-import { asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte, sql, type SQL } from "drizzle-orm";
 
 /**
  * Insert a tracking session row. Idempotent on `session_id` — if a session
@@ -147,11 +147,20 @@ export async function getSessionCountByNormalizedSource(): Promise<
  */
 export async function getSessionsByCampaignName(
   campaign: string,
+  options: { from?: Date; to?: Date } = {},
 ): Promise<Array<TrackingSession & { lead_count: number }>> {
-  const condition =
+  const conditions: SQL[] = [
     campaign === "(none)"
       ? isNull(trackingSessionsTable.utm_campaign)
-      : eq(trackingSessionsTable.utm_campaign, campaign);
+      : eq(trackingSessionsTable.utm_campaign, campaign),
+  ];
+  if (options.from) {
+    conditions.push(gte(trackingSessionsTable.created_at, options.from));
+  }
+  if (options.to) {
+    conditions.push(lte(trackingSessionsTable.created_at, options.to));
+  }
+  const condition = conditions.length === 1 ? conditions[0] : and(...conditions);
 
   return db
     .select({

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
 import {
@@ -372,6 +372,40 @@ export default function Admin() {
   const [campaignSessions, setCampaignSessions] = useState<
     Record<string, CampaignSessionRow[] | "loading" | "error">
   >({});
+  const [sessionFromDate, setSessionFromDate] = useState<string>("");
+  const [sessionToDate, setSessionToDate] = useState<string>("");
+
+  const buildSessionsUrl = useCallback(
+    (campaign: string) => {
+      const params = new URLSearchParams({ utm_campaign: campaign });
+      if (sessionFromDate) {
+        params.set("from", new Date(sessionFromDate).toISOString());
+      }
+      if (sessionToDate) {
+        // Include the full end-of-day to make the to-date inclusive.
+        const to = new Date(sessionToDate);
+        to.setHours(23, 59, 59, 999);
+        params.set("to", to.toISOString());
+      }
+      return `/api/admin/sessions?${params.toString()}`;
+    },
+    [sessionFromDate, sessionToDate],
+  );
+
+  const loadCampaignSessions = useCallback(
+    async (campaign: string) => {
+      setCampaignSessions((prev) => ({ ...prev, [campaign]: "loading" }));
+      try {
+        const result = await fetchJson<{ items: CampaignSessionRow[] }>(
+          buildSessionsUrl(campaign),
+        );
+        setCampaignSessions((prev) => ({ ...prev, [campaign]: result.items }));
+      } catch {
+        setCampaignSessions((prev) => ({ ...prev, [campaign]: "error" }));
+      }
+    },
+    [buildSessionsUrl],
+  );
 
   async function toggleCampaign(campaign: string) {
     if (expandedCampaign === campaign) {
@@ -379,17 +413,22 @@ export default function Admin() {
       return;
     }
     setExpandedCampaign(campaign);
-    if (campaignSessions[campaign]) return;
-    setCampaignSessions((prev) => ({ ...prev, [campaign]: "loading" }));
-    try {
-      const result = await fetchJson<{ items: CampaignSessionRow[] }>(
-        `/api/admin/sessions?utm_campaign=${encodeURIComponent(campaign)}`,
-      );
-      setCampaignSessions((prev) => ({ ...prev, [campaign]: result.items }));
-    } catch {
-      setCampaignSessions((prev) => ({ ...prev, [campaign]: "error" }));
-    }
+    if (Array.isArray(campaignSessions[campaign])) return;
+    await loadCampaignSessions(campaign);
   }
+
+  // Refetch the currently-expanded campaign's sessions when the date range changes.
+  useEffect(() => {
+    if (!expandedCampaign) return;
+    void loadCampaignSessions(expandedCampaign);
+    // Clear cache for other campaigns so the new range applies on next expand.
+    setCampaignSessions((prev) => {
+      const next: typeof prev = {};
+      if (prev[expandedCampaign]) next[expandedCampaign] = prev[expandedCampaign]!;
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionFromDate, sessionToDate]);
 
   // Initial load + 15s feed poll
   useEffect(() => {
@@ -650,6 +689,44 @@ export default function Admin() {
                               )}
                               {rowSessions === "error" && (
                                 <p className="px-8 py-3 text-xs text-red-400">Failed to load sessions.</p>
+                              )}
+                              {Array.isArray(rowSessions) && (
+                                <div className="flex flex-wrap items-center gap-3 px-8 py-2 text-xs text-muted-foreground bg-muted/30 border-b border-border/50">
+                                  <span className="font-semibold">
+                                    {rowSessions.length} session{rowSessions.length === 1 ? "" : "s"}
+                                    {(sessionFromDate || sessionToDate) ? " in range" : " loaded"}
+                                  </span>
+                                  <label className="flex items-center gap-1">
+                                    From
+                                    <input
+                                      type="date"
+                                      value={sessionFromDate}
+                                      onChange={(e) => setSessionFromDate(e.target.value)}
+                                      className="bg-background border border-border rounded px-2 py-0.5 text-xs"
+                                    />
+                                  </label>
+                                  <label className="flex items-center gap-1">
+                                    To
+                                    <input
+                                      type="date"
+                                      value={sessionToDate}
+                                      onChange={(e) => setSessionToDate(e.target.value)}
+                                      className="bg-background border border-border rounded px-2 py-0.5 text-xs"
+                                    />
+                                  </label>
+                                  {(sessionFromDate || sessionToDate) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSessionFromDate("");
+                                        setSessionToDate("");
+                                      }}
+                                      className="text-xs underline hover:text-foreground"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                </div>
                               )}
                               {Array.isArray(rowSessions) && rowSessions.length === 0 && (
                                 <p className="px-8 py-3 text-xs text-muted-foreground">No sessions recorded for this campaign.</p>
