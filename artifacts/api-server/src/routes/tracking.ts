@@ -46,13 +46,12 @@ import {
   getAttributionSummary,
   type StoredEvent,
 } from "../tracking/attribution-store";
-import {
-  forwardLeadToGA4,
-  forwardPhoneClickToGA4,
-} from "../tracking/ga4-measurement-protocol";
 import { insertLead } from "../database/leads-repo";
 import { upsertSession } from "../database/sessions-repo";
 import { sendLeadToNotion } from "../services/notion";
+import { forwardLeadEvent, type LeadEventType } from "../services/event-forwarder";
+import { normalizeSource } from "../lib/normalize-source";
+import { normalizePhone } from "../lib/normalize-phone";
 import { insertLeadSchema } from "@workspace/db";
 import { requireAdmin } from "../middleware/require-admin";
 
@@ -117,12 +116,9 @@ const router: IRouter = Router();
  * follow up (name + phone number, at minimum). This endpoint:
  *   1. Logs the lead with full attribution context
  *   2. Stores it in the in-memory event log
- *   3. Forwards a generate_lead event to GA4 Measurement Protocol
- *
- * In production, also:
- *   - Insert into your CRM (HubSpot, ServiceTitan, Jobber)
- *   - Send a Slack/SMS notification to the dispatcher
- *   - Forward to Meta Conversions API for Facebook attribution
+ *   3. Normalizes phone and source attribution
+ *   4. Persists to the database with normalized_source + raw_payload
+ *   5. Forwards to all configured platforms via the event forwarder
  *
  * Expected body (from events.ts trackLeadGenerate):
  * {
@@ -153,14 +149,6 @@ router.post("/track-lead", async (req: Request, res: Response) => {
   // Always keep the legacy in-memory event log (used by GA4 debug endpoint)
   const stored: StoredEvent = saveEvent("generate_lead", payload);
 
-  // Forward to GA4 Measurement Protocol (async, non-blocking)
-  void forwardLeadToGA4({
-    sessionId: attribution?.session_id ?? "unknown",
-    value: payload.value as number,
-    currency: payload.currency as string,
-    serviceType: formData.serviceType,
-  });
-
   // ── Normalize the incoming form payload into a `leads` row ───────────────
   // Forms across the site use slightly different field names; collapse them
   // here so the table stays consistent.
@@ -172,9 +160,17 @@ router.post("/track-lead", async (req: Request, res: Response) => {
   const rawVisitorId = attribution?.visitor_id ?? (payload.visitor_id as string | undefined);
   const rawSessionId = attribution?.session_id ?? (payload.session_id as string | undefined);
 
+  const normalizedPhone = normalizePhone(formData.phone || null);
+  const normalizedSrc = normalizeSource(
+    attribution?.utm_source ?? null,
+    attribution?.utm_medium ?? null,
+    attribution?.gclid ?? null,
+    attribution?.fbclid ?? null,
+  );
+
   const candidate = {
     name: name || null,
-    phone: formData.phone || null,
+    phone: normalizedPhone,
     email: formData.email || null,
     service: formData.serviceType || formData.service || null,
     message: formData.message || null,
@@ -187,6 +183,8 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     lead_type: "form_submit",
     landing_page: attribution?.landing_page ?? null,
     device_type: deviceTypeFromUserAgent(req.get("user-agent")),
+    normalized_source: normalizedSrc,
+    raw_payload: payload as Record<string, unknown>,
     visitor_id: rawVisitorId ? toUUID(rawVisitorId) : null,
     session_id: rawSessionId ? toUUID(rawSessionId) : null,
   };
@@ -209,7 +207,8 @@ router.post("/track-lead", async (req: Request, res: Response) => {
     const lead = await insertLead(parsed.data);
     logger.info({ lead_id: lead.id }, "Lead persisted to database");
 
-    // Fire-and-forget Notion forwarding so the HTTP response isn't blocked.
+    // Fire-and-forget: forward to all platforms and Notion
+    void forwardLeadEvent(lead, "form_submit");
     void sendLeadToNotion(lead);
 
     res.json({
@@ -271,22 +270,25 @@ router.post("/track-phone", async (req: Request, res: Response) => {
 
   const stored: StoredEvent = saveEvent("phone_click", payload);
 
-  // Forward phone clicks to GA4 server-side
-  const attribution = payload.attribution as Record<string, string> | null;
-  void forwardPhoneClickToGA4({
-    sessionId: attribution?.session_id ?? "unknown",
-    source,
-  });
-
   // Persist phone click as a lead row so the /admin dashboard can count it.
   // Emergency-tagged sources (anything containing "emergency") become a
   // distinct lead_type so we can break them out separately.
-  const leadType = /emergency/i.test(source) ? "emergency_click" : "phone_click";
+  const attribution = payload.attribution as Record<string, string> | null;
+  const leadType: LeadEventType = /emergency/i.test(source) ? "emergency_click" : "phone_click";
   const rawVisitorIdPhone = attribution?.visitor_id ?? (payload.visitor_id as string | undefined);
   const rawSessionIdPhone = attribution?.session_id ?? (payload.session_id as string | undefined);
+
+  const normalizedPhone = normalizePhone((payload.phone_number as string) ?? null);
+  const normalizedSrc = normalizeSource(
+    attribution?.utm_source ?? null,
+    attribution?.utm_medium ?? null,
+    attribution?.gclid ?? null,
+    attribution?.fbclid ?? null,
+  );
+
   const candidate = {
     name: null,
-    phone: (payload.phone_number as string) ?? null,
+    phone: normalizedPhone,
     email: null,
     service: leadType === "emergency_click" ? "emergency" : null,
     message: `Phone click from ${source}`,
@@ -299,9 +301,12 @@ router.post("/track-phone", async (req: Request, res: Response) => {
     lead_type: leadType,
     landing_page: attribution?.landing_page ?? null,
     device_type: deviceTypeFromUserAgent(req.get("user-agent")),
+    normalized_source: normalizedSrc,
+    raw_payload: payload as Record<string, unknown>,
     visitor_id: rawVisitorIdPhone ? toUUID(rawVisitorIdPhone) : null,
     session_id: rawSessionIdPhone ? toUUID(rawSessionIdPhone) : null,
   };
+
   const parsed = insertLeadSchema.safeParse(candidate);
   if (parsed.success) {
     try {
@@ -310,6 +315,7 @@ router.post("/track-phone", async (req: Request, res: Response) => {
         { lead_id: lead.id, lead_type: leadType },
         "Phone click persisted as lead"
       );
+      void forwardLeadEvent(lead, leadType);
       void sendLeadToNotion(lead);
     } catch (err) {
       logger.error({ err }, "Failed to persist phone click as lead");
@@ -347,6 +353,12 @@ router.post("/track-session", async (req: Request, res: Response) => {
   const sessionId = toUUID(rawId);
   const userAgent =
     (payload.user_agent as string) || req.get("user-agent") || null;
+  const normalizedSrc = normalizeSource(
+    (payload.utm_source as string) || null,
+    (payload.utm_medium as string) || null,
+    (payload.gclid as string) || null,
+    (payload.fbclid as string) || null,
+  );
   try {
     const row = await upsertSession({
       session_id: sessionId,
@@ -357,6 +369,7 @@ router.post("/track-session", async (req: Request, res: Response) => {
       utm_campaign: (payload.utm_campaign as string) || null,
       gclid: (payload.gclid as string) || null,
       fbclid: (payload.fbclid as string) || null,
+      normalized_source: normalizedSrc,
       user_agent: userAgent,
       device_type: deviceTypeFromUserAgent(userAgent),
     });
@@ -411,6 +424,13 @@ router.post("/tracking/session", async (req: Request, res: Response) => {
     req.socket.remoteAddress ||
     null;
 
+  const normalizedSrc = normalizeSource(
+    (payload.utm_source as string) || null,
+    (payload.utm_medium as string) || null,
+    (payload.gclid as string) || null,
+    (payload.fbclid as string) || null,
+  );
+
   try {
     const row = await upsertSession({
       session_id: sessionId,
@@ -422,6 +442,7 @@ router.post("/tracking/session", async (req: Request, res: Response) => {
       utm_campaign: (payload.utm_campaign as string) || null,
       gclid: (payload.gclid as string) || null,
       fbclid: (payload.fbclid as string) || null,
+      normalized_source: normalizedSrc,
       user_agent: userAgent,
       device_type:
         (payload.device_type as string) ||

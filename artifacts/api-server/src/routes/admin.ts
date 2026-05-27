@@ -11,7 +11,7 @@
  *   GET /api/admin/campaigns          → leads grouped by utm_campaign
  *   GET /api/admin/landing-pages      → landing page sessions + leads + CVR
  *   GET /api/admin/sessions           → recent tracking_sessions rows
- *   GET /api/admin/sources            → leads grouped by utm_source (chart)
+ *   GET /api/admin/sources            → leads grouped by normalized_source (chart)
  *   GET /api/admin/leads/:id/sessions → session history for a single lead
  */
 
@@ -24,7 +24,7 @@ import {
   getLeadCountByType,
   getLeadsByLandingPage,
   getRecentLeads,
-  getSourceMediumLeadCounts,
+  getLeadCountByNormalizedSource,
   getTopCampaign,
   getTopLandingPage,
 } from "../database/leads-repo";
@@ -34,9 +34,13 @@ import {
   getSessionCount,
   getSessionsByCampaign,
   getSessionsByVisitorId,
-  getSourceMediumSessionCounts,
+  getSessionCountByNormalizedSource,
 } from "../database/sessions-repo";
 import { getLeadById } from "../database/leads-repo";
+import {
+  NORMALIZED_SOURCE_LABELS,
+  type NormalizedSource,
+} from "../lib/normalize-source";
 
 const router: IRouter = Router();
 
@@ -67,7 +71,8 @@ router.get("/admin/overview", async (_req: Request, res: Response) => {
       total_leads: totalLeads,
       total_sessions: totalSessions,
       conversion_rate: conversionRate,
-      phone_click_leads: phoneClicks + emergencyClicks,
+      phone_click_leads: phoneClicks,
+      emergency_leads: emergencyClicks,
       form_leads: formLeads,
       top_campaign: topCampaign,
       top_landing_page: topLandingPage,
@@ -222,72 +227,74 @@ router.get(
 );
 
 /**
- * Bucket a (source, medium) pair into one of the canonical attribution
- * buckets used by the Source Breakdown table.
- *
- *   google/cpc → "google / cpc"
- *   facebook   → "facebook"
- *   organic    → utm_medium === "organic" (typically google/organic)
- *   referral   → utm_medium === "referral"
- *   direct     → no utm_source (or utm_source === "direct")
- *
- * Anything else falls through to "other" so the row set always contains
- * the canonical buckets defined in the task spec, plus a long-tail bucket
- * for everything else.
+ * All canonical normalized_source buckets shown in the source breakdown table.
+ * These always appear in the response even if they have zero leads/sessions —
+ * so the frontend chart has stable labels to render against.
  */
-function bucketSource(
-  source: string | null | undefined,
-  medium: string | null | undefined,
-): string {
-  const src = (source ?? "").toLowerCase();
-  const med = (medium ?? "").toLowerCase();
-  if (!src || src === "direct") return "direct";
-  if (med === "organic") return "organic";
-  if (med === "referral") return "referral";
-  if (src === "google" && med === "cpc") return "google / cpc";
-  if (src.startsWith("facebook") || src === "fb" || src === "meta") {
-    return "facebook";
-  }
-  return "other";
-}
-
-const SOURCE_BUCKETS = [
-  "google / cpc",
-  "facebook",
-  "direct",
+const ALL_NORMALIZED_SOURCES: NormalizedSource[] = [
+  "google_cpc",
+  "facebook_paid",
+  "tiktok_paid",
   "organic",
+  "email",
   "referral",
-] as const;
+  "direct",
+  "other",
+];
 
+/**
+ * GET /api/admin/sources
+ *
+ * Groups leads and sessions by `normalized_source` — the canonical
+ * attribution bucket computed at insert time via normalizeSource().
+ * "google" / "Google" / "google.com" all roll up to "google_cpc" (or
+ * "organic") correctly because the raw values were already normalized.
+ *
+ * Returns items with:
+ *   source          — canonical bucket key (e.g. "google_cpc")
+ *   label           — human-readable label (e.g. "Google Ads")
+ *   sessions        — session count for this bucket
+ *   leads           — lead count for this bucket
+ *   conversion_rate — leads / sessions (null when sessions === 0)
+ */
 router.get("/admin/sources", async (_req: Request, res: Response) => {
   try {
     const [leadRows, sessionRows] = await Promise.all([
-      getSourceMediumLeadCounts(),
-      getSourceMediumSessionCounts(),
+      getLeadCountByNormalizedSource(),
+      getSessionCountByNormalizedSource(),
     ]);
 
     const buckets = new Map<
       string,
-      { source: string; sessions: number; leads: number }
+      { source: string; label: string; sessions: number; leads: number }
     >();
-    for (const name of SOURCE_BUCKETS) {
-      buckets.set(name, { source: name, sessions: 0, leads: 0 });
+
+    for (const src of ALL_NORMALIZED_SOURCES) {
+      buckets.set(src, {
+        source: src,
+        label: NORMALIZED_SOURCE_LABELS[src],
+        sessions: 0,
+        leads: 0,
+      });
     }
-    buckets.set("other", { source: "other", sessions: 0, leads: 0 });
 
     for (const s of sessionRows) {
-      const key = bucketSource(s.source, s.medium);
-      const row = buckets.get(key)!;
+      const key = s.normalized_source ?? "direct";
+      const row = buckets.get(key) ?? buckets.get("other")!;
       row.sessions += s.sessions;
     }
+
     for (const l of leadRows) {
-      const key = bucketSource(l.source, l.medium);
-      const row = buckets.get(key)!;
+      const key = l.normalized_source ?? "direct";
+      const row = buckets.get(key) ?? buckets.get("other")!;
       row.leads += l.leads;
     }
 
     const items = Array.from(buckets.values())
-      .filter((row) => row.source !== "other" || row.sessions + row.leads > 0)
+      .filter(
+        (row) =>
+          row.source !== "other" || row.sessions + row.leads > 0,
+      )
       .map((row) => ({
         ...row,
         conversion_rate:

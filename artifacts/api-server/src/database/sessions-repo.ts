@@ -123,3 +123,15 @@ export async function getSourceMediumSessionCounts(): Promise<
     .from(trackingSessionsTable)
     .groupBy(trackingSessionsTable.utm_source, trackingSessionsTable.utm_medium);
 }
+
+export async function getSessionCountByNormalizedSource(): Promise<
+  Array<{ normalized_source: string | null; sessions: number }>
+> {
+  return db
+    .select({
+      normalized_source: trackingSessionsTable.normalized_source,
+      sessions: sql<number>`count(*)::int`,
+    })
+    .from(trackingSessionsTable)
+    .groupBy(trackingSessionsTable.normalized_source);
+}

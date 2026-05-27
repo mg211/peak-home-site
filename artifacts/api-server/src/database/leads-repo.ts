@@ -11,6 +11,18 @@
 import { db, leadsTable, type InsertLead, type Lead } from "@workspace/db";
 import { desc, eq, sql } from "drizzle-orm";
 
+export async function getLeadCountByNormalizedSource(): Promise<
+  Array<{ normalized_source: string | null; leads: number }>
+> {
+  return db
+    .select({
+      normalized_source: leadsTable.normalized_source,
+      leads: sql<number>`count(*)::int`,
+    })
+    .from(leadsTable)
+    .groupBy(leadsTable.normalized_source);
+}
+
 export async function getLeadById(id: number): Promise<Lead | null> {
   const [row] = await db
     .select()

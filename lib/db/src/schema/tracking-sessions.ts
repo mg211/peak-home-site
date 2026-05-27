@@ -24,6 +24,7 @@ export const trackingSessionsTable = pgTable(
     utm_campaign: text("utm_campaign"),
     gclid: text("gclid"),
     fbclid: text("fbclid"),
+    normalized_source: text("normalized_source"),
     user_agent: text("user_agent"),
     device_type: text("device_type"),
     browser: text("browser"),

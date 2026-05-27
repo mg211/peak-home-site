@@ -7,24 +7,26 @@
  * answer "which campaign produced this lead?"
  *
  * Columns:
- *   id           — auto-incrementing primary key
- *   name         — visitor name (combined first + last from forms)
- *   phone        — visitor phone number
- *   email        — optional, only the long contact form collects it
- *   service      — what the visitor is asking about (hvac / electrical / emergency / etc.)
- *   message      — free-text message from the form
- *   page_url     — the page the form was submitted from
- *   utm_source   — paid traffic source (google, facebook, ...)
- *   utm_medium   — channel medium (cpc, organic, email, ...)
- *   utm_campaign — campaign name
- *   gclid        — Google Ads click id
- *   fbclid       — Facebook/Meta click id
- *   visitor_id   — UUID identifying the returning visitor (links to tracking_sessions.visitor_id)
- *   session_id   — UUID of the specific session that produced this lead (links to tracking_sessions.session_id)
- *   created_at   — server-side timestamp
+ *   id                — auto-incrementing primary key
+ *   name              — visitor name (combined first + last from forms)
+ *   phone             — visitor phone number (normalized to E.164 when possible)
+ *   email             — optional, only the long contact form collects it
+ *   service           — what the visitor is asking about (hvac / electrical / emergency / etc.)
+ *   message           — free-text message from the form
+ *   page_url          — the page the form was submitted from
+ *   utm_source        — paid traffic source (google, facebook, ...)
+ *   utm_medium        — channel medium (cpc, organic, email, ...)
+ *   utm_campaign      — campaign name
+ *   gclid             — Google Ads click id
+ *   fbclid            — Facebook/Meta click id
+ *   normalized_source — canonical attribution bucket (google_cpc, facebook_paid, organic, direct, ...)
+ *   raw_payload       — original request body; ensures nothing is lost if schema changes
+ *   visitor_id        — UUID identifying the returning visitor (links to tracking_sessions.visitor_id)
+ *   session_id        — UUID of the specific session that produced this lead (links to tracking_sessions.session_id)
+ *   created_at        — server-side timestamp
  */
 
-import { pgTable, serial, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, uuid, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -44,6 +46,8 @@ export const leadsTable = pgTable("leads", {
   lead_type: text("lead_type"),
   landing_page: text("landing_page"),
   device_type: text("device_type"),
+  normalized_source: text("normalized_source"),
+  raw_payload: jsonb("raw_payload"),
   visitor_id: uuid("visitor_id"),
   session_id: uuid("session_id"),
   created_at: timestamp("created_at", { withTimezone: true })
