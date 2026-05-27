@@ -1,36 +1,32 @@
 # LinkedIn Post — Rapid Response HVAC
 
-I just shipped a small portfolio project I'm pretty proud of: a full
-attribution stack for a fictional home-services company,
-**Rapid Response HVAC & Electrical**.
+Just shipped a portfolio project I'm proud of: a full attribution
+stack for a fictional home-services company, **Rapid Response HVAC
+& Electrical**.
 
-Three surfaces, one job — prove where every lead actually comes from:
+Three surfaces, one job — prove where every lead comes from:
 
-1. A branded marketing site (Vite + React) with phone CTAs, an
-   emergency banner, and a "Get Free Estimate" form.
+1. A branded marketing site with phone CTAs and a "Get Free
+   Estimate" form.
 2. An audit + lead-incubation platform that scores businesses and
    drips outreach over time.
-3. A 39-second animated demo video that walks the whole attribution
-   chain end-to-end — Google ad → click → site visit → form OR
-   phone tap → event → database row with full UTM context.
+3. A 39-second animated demo that walks the attribution chain —
+   Google ad → site visit → form OR phone tap → database row with
+   full UTM context.
 
-The two things I really wanted to learn building this:
+What I wanted to learn building this:
 
-- **Google Tag Manager container setup** — dataLayer design, custom
-  triggers, and the variables that actually keep UTMs stitched to a
-  visitor across pages.
+- **GTM container setup** — dataLayer design, custom triggers,
+  and the variables that keep UTMs stitched to a visitor.
 - **Event tracking for attribution** — wiring `form_submit` and
-  `phone_click` events so a Maria-Lopez-calls-from-a-Google-ad
-  moment doesn't disappear into "direct traffic" hell.
+  `phone_click` so a "Maria-called-from-a-Google-ad" moment doesn't
+  disappear into "direct traffic" hell.
 
-**Who this is for:** home-services owners running on WordPress or
-Wix who *know* their marketing is leaking money but aren't ready to
-sign a $5k/mo agency retainer. Think of this as an incubator: I help
-you measure first, fix the obvious bleed, and grow into the bigger
-spend when the numbers actually justify it.
+**Who this is for:** home-services owners on WordPress or Wix who
+*know* their marketing is leaking money but aren't ready for a
+$5k/mo agency retainer. Think incubator: measure first, fix the
+obvious bleed, grow into the bigger spend when the numbers justify it.
 
-If that's you — or you know someone running HVAC, electrical,
-plumbing, or roofing — DM me. Happy to walk through your current
-tracking on a 20-minute call.
+If that's you — HVAC, electrical, plumbing, roofing — DM me.
 
 — Maurice Gibson · Paid Media Analyst

@@ -39,12 +39,14 @@ const channels = [
   { id: 'more', label: '+ More', rect: { x: 55, y: 296, w: 140, h: 44 } as Rect, dim: true },
 ];
 
-// Inbound source bubbles are placed symmetrically around the leads
-// card center (465 + 190/2 = 560): form ends 80px left of center,
-// call starts 80px right of center.
+// Inbound source bubbles are placed symmetrically around stage center
+// (490): form spans 310–450 (center 380), call spans 530–670 (center
+// 600). Midpoint of the two centers = (380+600)/2 = 490 — exact stage
+// center. Each bubble sits 110px from the centerline with an 80px gap
+// between them.
 const inboundSources = [
-  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 340, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
-  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 640, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
+  { id: 'form', label: 'Form submit', color: '#1D4ED8', rect: { x: 310, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.25 },
+  { id: 'call', label: 'Call click', color: '#DC2626', rect: { x: 530, y: 540, w: 140, h: 44 } as Rect, tAnchor: 0.75 },
 ];
 
 const quadPath = (
