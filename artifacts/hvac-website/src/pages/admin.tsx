@@ -117,6 +117,13 @@ async function fetchJson<T>(url: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Append `?trail=<slug>` (or merge into an existing querystring). */
+function withTrail(url: string, trail: string | null | undefined): string {
+  if (!trail) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}trail=${encodeURIComponent(trail)}`;
+}
+
 function Card({
   label,
   value,
@@ -356,9 +363,30 @@ function FunnelChart({ overview }: { overview: Overview | null }) {
   );
 }
 
-export default function Admin() {
-  const { isAuthenticated, isLoading: authLoading, login, logout, user } =
-    useAuth();
+export interface AdminProps {
+  /** Base path for admin endpoints. Demo mode passes "/api/demo/admin". */
+  apiBase?: string;
+  /** When false, skip the Replit Auth gate entirely (public demo). */
+  requireAuth?: boolean;
+  /** Optional trail slug — pins every endpoint to one demo visitor. */
+  trail?: string | null;
+  /** Optional banner shown above the dashboard (e.g. demo notice). */
+  bannerText?: string | null;
+  /** Href for the "All Leads" tab. */
+  leadsHref?: string;
+}
+
+export default function Admin({
+  apiBase = "/api/admin",
+  requireAuth = true,
+  trail = null,
+  bannerText = null,
+  leadsHref = "/admin/leads",
+}: AdminProps = {}) {
+  const auth = useAuth();
+  const isAuthenticated = requireAuth ? auth.isAuthenticated : true;
+  const authLoading = requireAuth ? auth.isLoading : false;
+  const { login, logout, user } = auth;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [feed, setFeed] = useState<FeedLead[] | null>(null);
   const [campaigns, setCampaigns] = useState<CampaignRow[] | null>(null);
@@ -426,9 +454,10 @@ export default function Admin() {
       }
       params.set("limit", String(SESSIONS_PAGE_SIZE));
       if (offset > 0) params.set("offset", String(offset));
-      return `/api/admin/sessions?${params.toString()}`;
+      if (trail) params.set("trail", trail);
+      return `${apiBase}/sessions?${params.toString()}`;
     },
-    [sessionFromDate, sessionToDate],
+    [sessionFromDate, sessionToDate, apiBase, trail],
   );
 
   const loadCampaignSessions = useCallback(
@@ -516,11 +545,11 @@ export default function Admin() {
     async function loadOnce() {
       try {
         const [ov, c, lp, s, src] = await Promise.all([
-          fetchJson<Overview>("/api/admin/overview"),
-          fetchJson<{ items: CampaignRow[] }>("/api/admin/campaigns"),
-          fetchJson<{ items: LandingPageRow[] }>("/api/admin/landing-pages"),
-          fetchJson<{ items: SessionRow[] }>("/api/admin/sessions"),
-          fetchJson<{ items: SourceRow[] }>("/api/admin/sources"),
+          fetchJson<Overview>(withTrail(`${apiBase}/overview`, trail)),
+          fetchJson<{ items: CampaignRow[] }>(withTrail(`${apiBase}/campaigns`, trail)),
+          fetchJson<{ items: LandingPageRow[] }>(withTrail(`${apiBase}/landing-pages`, trail)),
+          fetchJson<{ items: SessionRow[] }>(withTrail(`${apiBase}/sessions`, trail)),
+          fetchJson<{ items: SourceRow[] }>(withTrail(`${apiBase}/sources`, trail)),
         ]);
         if (cancelled) return;
         setOverview(ov);
@@ -537,7 +566,7 @@ export default function Admin() {
 
     async function loadFeed() {
       try {
-        const f = await fetchJson<{ items: FeedLead[] }>("/api/admin/feed");
+        const f = await fetchJson<{ items: FeedLead[] }>(withTrail(`${apiBase}/feed`, trail));
         if (!cancelled) setFeed(f.items);
       } catch {
         // Quiet — keep prior data
@@ -551,9 +580,9 @@ export default function Admin() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, apiBase, trail]);
 
-  if (authLoading) {
+  if (requireAuth && authLoading) {
     return (
       <>
         <PageMeta title="Admin · Rapid Response HVAC" description="Dashboard" noindex />
@@ -568,7 +597,7 @@ export default function Admin() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (requireAuth && !isAuthenticated) {
     return (
       <>
         <PageMeta title="Admin · Sign in" description="Sign in" noindex />
@@ -612,21 +641,29 @@ export default function Admin() {
                   Overview
                 </span>
                 <Link
-                  href="/admin/leads"
+                  href={leadsHref}
                   className="rounded-md border border-border px-3 py-1 hover:bg-muted"
                 >
                   All Leads
                 </Link>
               </nav>
-              {user?.email && <span>Signed in as {user.email}</span>}
-              <button
-                onClick={logout}
-                className="rounded-md border border-border px-3 py-1 hover:bg-muted"
-              >
-                Log out
-              </button>
+              {requireAuth && user?.email && <span>Signed in as {user.email}</span>}
+              {requireAuth && (
+                <button
+                  onClick={logout}
+                  className="rounded-md border border-border px-3 py-1 hover:bg-muted"
+                >
+                  Log out
+                </button>
+              )}
             </div>
           </div>
+
+          {bannerText && (
+            <div className="rounded-xl border border-amber-400/40 bg-amber-100/40 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+              {bannerText}
+            </div>
+          )}
 
           {error && (
             <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive">

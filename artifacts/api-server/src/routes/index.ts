@@ -4,6 +4,7 @@ import trackingRouter from "./tracking";
 import leadsRouter from "./leads";
 import adminRouter from "./admin";
 import adminSeedRouter from "./admin-seed";
+import demoRouter from "./demo";
 import authRouter from "./auth";
 import auditRouter from "./audit";
 import auditWebhooksRouter from "./audit-webhooks";
@@ -37,6 +38,12 @@ router.use(adminRouter);
  * Inserts 10 test leads (5 form + 5 phone) tagged is_test=true.
  */
 router.use(adminSeedRouter);
+
+/**
+ * Public demo admin routes — auth-less, hard-filtered to is_test=true.
+ * GET /api/demo/admin/*
+ */
+router.use(demoRouter);
 
 /**
  * Audit webhook + tracking endpoints (public, must be registered BEFORE

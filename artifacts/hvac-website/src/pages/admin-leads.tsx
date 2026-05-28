@@ -210,9 +210,39 @@ function SessionHistoryPanel({ sessions }: { sessions: TrackingSession[] }) {
   );
 }
 
-function LeadRow({ lead }: { lead: Lead }) {
-  const [expanded, setExpanded] = useState(false);
+function LeadRow({
+  lead,
+  apiBase,
+  defaultExpanded = false,
+}: {
+  lead: Lead;
+  apiBase: string;
+  defaultExpanded?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [sessionState, setSessionState] = useState<SessionState>({ status: "idle" });
+
+  // Auto-load sessions if defaultExpanded (e.g. ?trail= pin)
+  useEffect(() => {
+    if (!defaultExpanded || sessionState.status !== "idle") return;
+    if (!lead.visitor_id) {
+      setSessionState({ status: "loaded", sessions: [] });
+      return;
+    }
+    setSessionState({ status: "loading" });
+    fetch(`${apiBase}/leads/${lead.id}/sessions`, { credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { sessions: TrackingSession[] };
+        setSessionState({ status: "loaded", sessions: data.sessions });
+      })
+      .catch((err) => {
+        setSessionState({
+          status: "error",
+          message: err instanceof Error ? err.message : "Failed to load",
+        });
+      });
+  }, [defaultExpanded, apiBase, lead.id, lead.visitor_id, sessionState.status]);
 
   async function toggleSessions() {
     if (expanded) {
@@ -229,7 +259,7 @@ function LeadRow({ lead }: { lead: Lead }) {
 
     setSessionState({ status: "loading" });
     try {
-      const res = await fetch(`/api/admin/leads/${lead.id}/sessions`, {
+      const res = await fetch(`${apiBase}/leads/${lead.id}/sessions`, {
         credentials: "include",
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -374,9 +404,31 @@ function LeadRow({ lead }: { lead: Lead }) {
   );
 }
 
-export default function AdminLeads() {
-  const { isAuthenticated, isLoading: authLoading, login, logout, user } =
-    useAuth();
+export interface AdminLeadsProps {
+  apiBase?: string;
+  requireAuth?: boolean;
+  trail?: string | null;
+  bannerText?: string | null;
+  /** When true, hide the "Seed test data" button. */
+  hideSeedButton?: boolean;
+  /** Highlight rows whose visitor_id matches this UUID. */
+  highlightVisitorId?: string | null;
+}
+
+export default function AdminLeads({
+  apiBase = "/api/admin",
+  requireAuth = true,
+  trail = null,
+  bannerText = null,
+  hideSeedButton = false,
+  highlightVisitorId = null,
+}: AdminLeadsProps = {}) {
+  const auth = useAuth();
+  const isAuthenticated = requireAuth ? auth.isAuthenticated : true;
+  const authLoading = requireAuth ? auth.isLoading : false;
+  const { login, logout, user } = auth;
+
+  const trailQs = trail ? `?trail=${encodeURIComponent(trail)}` : "";
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -390,7 +442,7 @@ export default function AdminLeads() {
   async function reloadLeads() {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/leads", { credentials: "include" });
+      const res = await fetch(`${apiBase}/leads${trailQs}`, { credentials: "include" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { leads: Lead[]; count: number };
       setLeads(data.leads);
@@ -407,7 +459,7 @@ export default function AdminLeads() {
     setSeeding(true);
     setSeedMessage(null);
     try {
-      const res = await fetch("/api/admin/seed-test-leads", {
+      const res = await fetch(`${apiBase}/seed-test-leads`, {
         method: "POST",
         credentials: "include",
       });
@@ -436,7 +488,7 @@ export default function AdminLeads() {
     async function load() {
       try {
         setLoading(true);
-        const res = await fetch("/api/admin/leads", {
+        const res = await fetch(`${apiBase}/leads${trailQs}`, {
           credentials: "include",
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -457,7 +509,7 @@ export default function AdminLeads() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, apiBase, trailQs]);
 
   const uniqueServices = useMemo(() => {
     if (!leads) return [];
@@ -497,7 +549,7 @@ export default function AdminLeads() {
 
   const hasActiveFilter = search.trim() !== "" || serviceFilter !== "" || sourceFilter !== "";
 
-  if (authLoading) {
+  if (requireAuth && authLoading) {
     return (
       <>
         <PageMeta
@@ -516,7 +568,7 @@ export default function AdminLeads() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (requireAuth && !isAuthenticated) {
     return (
       <>
         <PageMeta
@@ -555,17 +607,25 @@ export default function AdminLeads() {
       />
       <section className="py-12 bg-background min-h-screen">
         <div className="container mx-auto">
-          <div className="flex justify-end mb-4">
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              {user?.email && <span>Signed in as {user.email}</span>}
-              <button
-                onClick={logout}
-                className="px-3 py-1 rounded-md border border-border hover:bg-muted transition-colors"
-              >
-                Log out
-              </button>
+          {requireAuth && (
+            <div className="flex justify-end mb-4">
+              <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                {user?.email && <span>Signed in as {user.email}</span>}
+                <button
+                  onClick={logout}
+                  className="px-3 py-1 rounded-md border border-border hover:bg-muted transition-colors"
+                >
+                  Log out
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {bannerText && (
+            <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-100/40 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+              {bannerText}
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
             <div>
@@ -577,14 +637,16 @@ export default function AdminLeads() {
               </p>
             </div>
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <button
-                onClick={seedTestLeads}
-                disabled={seeding}
-                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
-                title="Insert 10 fake test leads (5 form + 5 phone) tagged is_test=true"
-              >
-                {seeding ? "Seeding…" : "Seed test data"}
-              </button>
+              {!hideSeedButton && (
+                <button
+                  onClick={seedTestLeads}
+                  disabled={seeding}
+                  className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted transition-colors whitespace-nowrap disabled:opacity-50"
+                  title="Insert 10 fake test leads (5 form + 5 phone) tagged is_test=true"
+                >
+                  {seeding ? "Seeding…" : "Seed test data"}
+                </button>
+              )}
               {leads ? (
                 <span className="px-3 py-1 rounded-full bg-muted border border-border">
                   {leads.length} total leads
@@ -727,7 +789,15 @@ export default function AdminLeads() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {filteredLeads.map((lead) => (
-                      <LeadRow key={lead.id} lead={lead} />
+                      <LeadRow
+                        key={lead.id}
+                        lead={lead}
+                        apiBase={apiBase}
+                        defaultExpanded={
+                          !!highlightVisitorId &&
+                          lead.visitor_id === highlightVisitorId
+                        }
+                      />
                     ))}
                   </tbody>
                 </table>

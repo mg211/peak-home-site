@@ -17,6 +17,49 @@ import ThankYou from "@/pages/thank-you";
 import AdminLeads from "@/pages/admin-leads";
 import Admin from "@/pages/admin";
 
+// Canonical demo trail slug. Server-side hard-coded mapping in
+// artifacts/api-server/src/scripts/seed-demo-trail.ts.
+const DEMO_TRAIL_SLUG = "demo-abc123";
+const DEMO_TRAIL_VISITOR_ID = "d3a51bea-1111-4ddd-9999-7770ab0c0001";
+const DEMO_BANNER =
+  "Public demo — synthetic data only. The real /admin is auth-gated. Append ?trail=demo-abc123 to pin one visitor's full journey.";
+
+function readTrailParam(): string | null {
+  if (typeof window === "undefined") return null;
+  const trail = new URLSearchParams(window.location.search).get("trail");
+  return trail && trail.length > 0 && trail.length < 64 ? trail : null;
+}
+
+function DemoAdmin() {
+  const trail = readTrailParam();
+  const leadsHref = trail
+    ? `/demo/admin/leads?trail=${encodeURIComponent(trail)}`
+    : "/demo/admin/leads";
+  return (
+    <Admin
+      apiBase="/api/demo/admin"
+      requireAuth={false}
+      trail={trail}
+      bannerText={DEMO_BANNER}
+      leadsHref={leadsHref}
+    />
+  );
+}
+
+function DemoAdminLeads() {
+  const trail = readTrailParam();
+  return (
+    <AdminLeads
+      apiBase="/api/demo/admin"
+      requireAuth={false}
+      trail={trail}
+      bannerText={DEMO_BANNER}
+      hideSeedButton
+      highlightVisitorId={trail === DEMO_TRAIL_SLUG ? DEMO_TRAIL_VISITOR_ID : null}
+    />
+  );
+}
+
 // ─── Attribution & Tracking Initialization ───────────────────────────────────
 // Import the attribution capture function. This reads UTM params and click IDs
 // from the URL on first visit and stores them in sessionStorage for the session.
@@ -68,9 +111,12 @@ function Router() {
       {/* /thank-you — GA4 destination conversion page. Loads after lead form submission. */}
       <Route path="/thank-you" component={ThankYou} />
       {/* /admin — lead-intelligence dashboard (noindex, allowlisted admins only). */}
-      <Route path="/admin" component={Admin} />
+      <Route path="/admin">{() => <Admin />}</Route>
       {/* /admin/leads — full leads table (noindex, allowlisted admins only). */}
-      <Route path="/admin/leads" component={AdminLeads} />
+      <Route path="/admin/leads">{() => <AdminLeads />}</Route>
+      {/* /demo/admin — public demo, no auth, hard-filtered to is_test=true. */}
+      <Route path="/demo/admin">{() => <DemoAdmin />}</Route>
+      <Route path="/demo/admin/leads">{() => <DemoAdminLeads />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

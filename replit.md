@@ -22,6 +22,17 @@ Run `pnpm --filter @workspace/api-server run seed:traffic` to populate the datab
 Use `-- --dry-run` to log all payloads without writing anything (safe for CI):
 `pnpm --filter @workspace/api-server run seed:traffic -- --dry-run`
 
+### Public Demo Admin
+
+The hvac-website exposes auth-less demo versions of the admin dashboard for sharing in docs, decks, and outreach:
+
+- `/demo/admin` — public mirror of `/admin`
+- `/demo/admin/leads` — public mirror of `/admin/leads`
+- Both pages query `/api/demo/admin/*` (separate router from real `/api/admin`). Every endpoint hard-filters `is_test = true`, so real customer data can never leak.
+- Append `?trail=demo-abc123` to pin every chart, table, and feed to one synthetic visitor (Sarah Mitchell) and her full 4-touch journey: Google CPC → Facebook → Email → Direct → form_submit, plus one phone_click.
+- The canonical trail is seeded automatically at API server boot via `seedDemoTrail()` (idempotent — re-running is a no-op). Visitor id `d3a51bea-1111-4ddd-9999-7770ab0c0001` is reserved for this trail.
+- Real `/admin` remains Replit-Auth-gated. The demo router is rate-limited per IP (120 req/min) and sets `X-Robots-Tag: noindex, nofollow` on every response.
+
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
