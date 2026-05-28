@@ -12,15 +12,15 @@ import { Scene7Stack } from './video_scenes/Scene7Stack';
 import { Scene6 } from './video_scenes/Scene6';
 
 export const SCENE_DURATIONS = {
-  scene1: 2500,
-  scene1b: 4500,
-  scene2: 6000,
-  scene2b: 5000,
-  scene3: 4500,
-  scene4: 4500,
-  scene5: 6500,
-  scene5b: 5500,
-  scene6: 5500,
+  scene1: 6000,
+  scene1b: 6000,
+  scene2: 7500,
+  scene2b: 6500,
+  scene3: 6000,
+  scene4: 6000,
+  scene5: 8000,
+  scene5b: 7500,
+  scene6: 7500,
 };
 
 const SCENE_COMPONENTS: Record<string, React.ComponentType> = {
@@ -56,8 +56,8 @@ export default function VideoTemplate({
   return (
     <div className="w-full h-screen overflow-hidden relative flex items-center justify-center bg-gray-50">
       <div
-        className="w-[1080px] h-[1080px] relative overflow-hidden bg-white shadow-2xl"
-        style={{ maxHeight: '100vh', maxWidth: '100vh', aspectRatio: '1/1' }}
+        className="w-[1920px] h-[1080px] relative overflow-hidden bg-white shadow-2xl"
+        style={{ maxHeight: '100vh', maxWidth: '100vw', aspectRatio: '16/9' }}
       >
         <AnimatePresence mode="popLayout">
           {SceneComponent && <SceneComponent key={currentSceneKey} />}

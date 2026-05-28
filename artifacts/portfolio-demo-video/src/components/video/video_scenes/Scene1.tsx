@@ -8,9 +8,9 @@ export function Scene1() {
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase(1), 300),
-      setTimeout(() => setPhase(2), 800),
-      setTimeout(() => setPhase(3), 1500),
+      setTimeout(() => setPhase(1), 500),
+      setTimeout(() => setPhase(2), 1600),
+      setTimeout(() => setPhase(3), 2800),
     ];
     return () => timers.forEach(t => clearTimeout(t));
   }, []);
@@ -32,7 +32,7 @@ export function Scene1() {
           </motion.div>
         )}
         <motion.h1
-          className="text-[8vw] leading-none font-display font-black text-text-primary uppercase tracking-tight"
+          className="text-[6.5vw] leading-[0.95] font-display font-black text-text-primary uppercase tracking-tight"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {phase >= 2 && (
@@ -42,7 +42,7 @@ export function Scene1() {
               transition={{ type: 'spring', stiffness: 400, damping: 25 }}
               className="block"
             >
-              Lead &amp; Call
+              Home Services
             </motion.span>
           )}
           {phase >= 3 && (
@@ -52,7 +52,7 @@ export function Scene1() {
               transition={{ type: 'spring', stiffness: 400, damping: 25, delay: 0.2 }}
               className="block text-primary"
             >
-              Verification
+              Attribution Sandbox
             </motion.span>
           )}
         </motion.h1>

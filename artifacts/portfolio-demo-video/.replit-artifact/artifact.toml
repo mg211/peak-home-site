@@ -1,6 +1,6 @@
 kind = "video"
 previewPath = "/portfolio-demo-video/"
-title = "HVAC Lead & Call Attribution — MVP Demo"
+title = "Home Services Attribution Sandbox"
 version = "1.0.0"
 id = "artifacts/portfolio-demo-video"
 router = "path"
