@@ -59,3 +59,9 @@ id = "AL3Vu8lQqyJfrMtLJkh1J"
 uri = "file://exports/rapid-response-portfolio-blog.docx"
 type = "word_document"
 title = "Rapid Response Portfolio Blog Post"
+
+[[outputs]]
+id = "onwywoH5Xu86XDxxjcGQ_"
+uri = "file://artifacts/portfolio-demo-video/exports/portfolio-demo.mp4"
+type = "video"
+title = "Home Services Attribution Sandbox (1080×1920, ~61s)"

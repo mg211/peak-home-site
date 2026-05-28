@@ -156,7 +156,8 @@ async function convertToMp4(webmPath, mp4Path) {
 async function main() {
   let preview;
   try {
-    await buildArtifact();
+    if (!process.env.SKIP_BUILD) await buildArtifact();
+    else log('SKIP_BUILD set, reusing existing dist/');
     const port = await findFreePort();
     preview = await startPreviewServer(port);
     const webmPath = await captureWebm(preview.url);
