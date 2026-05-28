@@ -56,8 +56,8 @@ export default function VideoTemplate({
   return (
     <div className="w-full h-screen overflow-hidden relative flex items-center justify-center bg-gray-50">
       <div
-        className="w-[1920px] h-[1080px] relative overflow-hidden bg-white shadow-2xl"
-        style={{ maxHeight: '100vh', maxWidth: '100vw', aspectRatio: '16/9' }}
+        className="w-[1080px] h-[1920px] relative overflow-hidden bg-white shadow-2xl"
+        style={{ maxHeight: '100vh', maxWidth: '100vw', aspectRatio: '9/16' }}
       >
         <AnimatePresence mode="popLayout">
           {SceneComponent && <SceneComponent key={currentSceneKey} />}
