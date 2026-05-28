@@ -14,7 +14,7 @@ const TMP_DIR = join(ARTIFACT_DIR, '.export-tmp');
 const OUTPUT_PATH = join(EXPORT_DIR, 'portfolio-demo.mp4');
 
 const VIDEO_WIDTH = 1080;
-const VIDEO_HEIGHT = 1080;
+const VIDEO_HEIGHT = 1920;
 const BASE_PATH = '/portfolio-demo-video/';
 const STOP_TIMEOUT_MS = 90_000;
 const POST_STOP_GRACE_MS = 500;
