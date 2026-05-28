@@ -68,14 +68,14 @@ export function Scene7Stack() {
 
   return (
     <motion.div
-      className="absolute inset-0 flex flex-col items-center justify-center gap-10 bg-white px-16 py-20"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-12 bg-white px-16 py-24"
       {...sceneTransitions.fadeBlur}
     >
       {/* Headline + subhead (settles in last) */}
-      <div className="w-full max-w-[920px] text-center relative z-20 min-h-[100px]">
+      <div className="w-full max-w-[940px] text-center relative z-20 min-h-[180px]">
         {phase >= 4 && (
           <motion.h2
-            className="font-display font-black text-[34px] leading-tight uppercase tracking-tight text-text-primary"
+            className="font-display font-black text-[56px] leading-[1.05] uppercase tracking-tight text-text-primary"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
@@ -86,7 +86,7 @@ export function Scene7Stack() {
         )}
         {phase >= 5 && (
           <motion.p
-            className="mt-3 text-gray-500 text-base font-mono tracking-tight"
+            className="mt-5 text-gray-500 text-[22px] font-mono tracking-tight"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
@@ -96,62 +96,66 @@ export function Scene7Stack() {
         )}
       </div>
 
-      {/* Stack row — sized to fit inside px-16 (952px usable):
-          4*180 blocks + 3*48 arrows + 3*8 gaps = 888px */}
-      <div className="flex items-stretch justify-center gap-2 relative z-10">
+      {/* Vertical stack column (portrait): each block is a wide horizontal
+          card, arrows point down between them. Fits 952px usable width. */}
+      <div className="flex flex-col items-center justify-center gap-2 relative z-10">
         {BLOCKS.map((b, i) => (
-          <div key={b.id} className="flex items-stretch">
-            {/* Block + caption */}
-            <div className="flex flex-col items-center w-[180px]">
-              <motion.div
-                className="w-[180px] h-[150px] rounded-2xl border-2 shadow-md flex flex-col items-center justify-center"
-                style={{ backgroundColor: b.bg, borderColor: b.ring }}
-                initial={{ opacity: 0, scale: 0.7, y: 20 }}
-                animate={
-                  phase >= 1
-                    ? { opacity: 1, scale: 1, y: 0 }
-                    : { opacity: 0, scale: 0.7, y: 20 }
-                }
-                transition={{
-                  type: 'spring',
-                  stiffness: 320,
-                  damping: 22,
-                  delay: i * 0.32,
-                }}
+          <div key={b.id} className="flex flex-col items-center">
+            {/* Block (icon left, name + caption right) */}
+            <motion.div
+              className="w-[800px] h-[170px] rounded-2xl border-2 shadow-md flex items-center px-8 gap-8"
+              style={{ backgroundColor: b.bg, borderColor: b.ring }}
+              initial={{ opacity: 0, scale: 0.85, x: -40 }}
+              animate={
+                phase >= 1
+                  ? { opacity: 1, scale: 1, x: 0 }
+                  : { opacity: 0, scale: 0.85, x: -40 }
+              }
+              transition={{
+                type: 'spring',
+                stiffness: 320,
+                damping: 24,
+                delay: i * 0.35,
+              }}
+            >
+              <div
+                className="w-[120px] h-[120px] rounded-2xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: '#ffffff', border: `2px solid ${b.ring}` }}
               >
                 <div
-                  className="font-display font-black text-[40px] leading-none"
+                  className="font-display font-black text-[56px] leading-none"
                   style={{ color: b.fg }}
                 >
                   {b.glyph}
                 </div>
+              </div>
+              <div className="flex flex-col items-start justify-center flex-1 min-w-0">
                 <div
-                  className="mt-2 font-display font-black text-[20px] uppercase tracking-tight"
+                  className="font-display font-black text-[36px] uppercase tracking-tight leading-none"
                   style={{ color: b.fg }}
                 >
                   {b.name}
                 </div>
-              </motion.div>
+                <motion.p
+                  className="mt-3 text-[20px] leading-snug text-gray-600 text-left"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={phase >= 2 ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+                  transition={{ duration: 0.4, delay: i * 0.12 }}
+                >
+                  {b.caption}
+                </motion.p>
+              </div>
+            </motion.div>
 
-              <motion.p
-                className="mt-3 text-[13px] leading-snug text-gray-600 text-center px-1 max-w-[180px]"
-                initial={{ opacity: 0, y: 6 }}
-                animate={phase >= 2 ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
-                transition={{ duration: 0.4, delay: i * 0.12 }}
-              >
-                {b.caption}
-              </motion.p>
-            </div>
-
-            {/* Arrow between blocks (not after the last one) */}
+            {/* Down arrow between blocks (not after the last one) */}
             {i < BLOCKS.length - 1 && (
-              <div className="flex items-start justify-center w-[48px] pt-[65px]">
-                <svg width="48" height="24" viewBox="0 0 48 24">
+              <div className="flex items-center justify-center w-full h-[56px]">
+                <svg width="24" height="56" viewBox="0 0 24 56">
                   <motion.line
-                    x1="2"
-                    y1="12"
-                    x2="34"
-                    y2="12"
+                    x1="12"
+                    y1="2"
+                    x2="12"
+                    y2="40"
                     stroke="#94A3B8"
                     strokeWidth="3"
                     strokeLinecap="round"
@@ -165,7 +169,7 @@ export function Scene7Stack() {
                     transition={{ duration: 0.45, delay: i * 0.18, ease: 'easeOut' }}
                   />
                   <motion.polygon
-                    points="34,4 46,12 34,20"
+                    points="4,40 20,40 12,54"
                     fill="#94A3B8"
                     initial={{ opacity: 0, scale: 0.6 }}
                     animate={
@@ -174,7 +178,7 @@ export function Scene7Stack() {
                         : { opacity: 0, scale: 0.6 }
                     }
                     transition={{ duration: 0.3, delay: i * 0.18 + 0.4 }}
-                    style={{ transformOrigin: '40px 12px' }}
+                    style={{ transformOrigin: '12px 47px' }}
                   />
                 </svg>
               </div>
@@ -184,10 +188,10 @@ export function Scene7Stack() {
       </div>
 
       {/* Bottom footnote — appears with subhead */}
-      <div className="text-center min-h-[20px]">
+      <div className="text-center min-h-[40px]">
         {phase >= 5 && (
           <motion.p
-            className="font-mono text-[12px] uppercase tracking-[0.18em] text-gray-400"
+            className="font-mono text-[18px] uppercase tracking-[0.22em] text-gray-400"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.5 }}
