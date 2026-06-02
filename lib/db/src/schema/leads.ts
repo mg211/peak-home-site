@@ -19,6 +19,10 @@
  *   utm_campaign      — campaign name
  *   gclid             — Google Ads click id
  *   fbclid            — Facebook/Meta click id
+ *   ttclid            — TikTok click id (auto-appended by TikTok Ads)
+ *   epik              — Pinterest click id (auto-appended by Pinterest Ads)
+ *   channel           — paid channel bucket: meta | pinterest | youtube | tiktok | (null = main site)
+ *   event_id          — client-generated dedup UUID (unique per form submission)
  *   normalized_source — canonical attribution bucket (google_cpc, facebook_paid, organic, direct, ...)
  *   raw_payload       — original request body; ensures nothing is lost if schema changes
  *   visitor_id        — UUID identifying the returning visitor (links to tracking_sessions.visitor_id)
@@ -43,6 +47,10 @@ export const leadsTable = pgTable("leads", {
   utm_campaign: text("utm_campaign"),
   gclid: text("gclid"),
   fbclid: text("fbclid"),
+  ttclid: text("ttclid"),
+  epik: text("epik"),
+  channel: text("channel"),
+  event_id: text("event_id"),
   lead_type: text("lead_type"),
   landing_page: text("landing_page"),
   device_type: text("device_type"),
