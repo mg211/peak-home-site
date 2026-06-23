@@ -56,12 +56,27 @@ const AUTH_TOKEN = process.env["TWILIO_AUTH_TOKEN"];
 
 /**
  * Validate a Twilio webhook request using HMAC-SHA1 signature verification.
- * Returns true if valid (or if AUTH_TOKEN is not configured, with a warning).
+ *
+ * Returns true if the request is valid.
+ *
+ * When TWILIO_AUTH_TOKEN is not configured:
+ *   - In development (NODE_ENV=development): logs a warning and allows the
+ *     request through so the endpoints can be tested locally without a token.
+ *   - In all other environments: rejects the request with a logged error.
+ *     This prevents forged webhook submissions (lead injection) in production.
  */
 function validateTwilioSignature(req: Request): boolean {
   if (!AUTH_TOKEN) {
-    logger.warn("[Twilio] TWILIO_AUTH_TOKEN not set — skipping signature validation (dev mode only)");
-    return true;
+    if (process.env["NODE_ENV"] === "development") {
+      logger.warn(
+        "[Twilio] TWILIO_AUTH_TOKEN not configured — bypassing signature check (development only)"
+      );
+      return true;
+    }
+    logger.error(
+      "[Twilio] TWILIO_AUTH_TOKEN not configured — rejecting request (set the secret to enable webhooks)"
+    );
+    return false;
   }
 
   // Build the full canonical URL that Twilio signed.
