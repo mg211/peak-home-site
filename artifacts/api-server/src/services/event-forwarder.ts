@@ -30,7 +30,8 @@ import { notifyTeam } from "./notifications";
 export type LeadEventType =
   | "form_submit"
   | "phone_click"
-  | "emergency_click";
+  | "emergency_click"
+  | "phone_call";
 
 // ─── Hashing helpers (Meta / TikTok require SHA-256 of PII) ────────────────
 
@@ -54,7 +55,7 @@ function hashPhone(phone: string | null | undefined): string | null {
 async function forwardToGA4(lead: Lead, eventType: LeadEventType): Promise<void> {
   try {
     const sessionId = lead.session_id ?? "unknown";
-    if (eventType === "phone_click" || eventType === "emergency_click") {
+    if (eventType === "phone_click" || eventType === "emergency_click" || eventType === "phone_call") {
       await forwardPhoneClickToGA4({
         sessionId,
         source: lead.message ?? eventType,
@@ -201,7 +202,7 @@ async function forwardToCallRail(lead: Lead, eventType: LeadEventType): Promise<
     return;
   }
 
-  if (eventType !== "phone_click" && eventType !== "emergency_click") {
+  if (eventType !== "phone_click" && eventType !== "emergency_click" && eventType !== "phone_call") {
     return;
   }
 

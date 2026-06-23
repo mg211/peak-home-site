@@ -3,6 +3,7 @@ import { Phone, Zap, Flame, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { trackPhoneClick, trackEmergencyClick } from "@/tracking/events";
+import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 
 /**
  * PHONE NUMBER: (404) 580-3535 | tel:+14045803535
@@ -48,12 +49,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <br className="sm:hidden" />
         {/* GTM: id="emergency-banner-call" | class="phone-cta" | data-event="phone_click" */}
         <a
-          href="tel:+14045803535"
+          href={`tel:${TEL_PHONE}`}
           id="emergency-banner-call"
           className="phone-cta underline underline-offset-2"
           data-event="phone_click"
         >
-          Call Now: (404) 580-3535
+          Call Now: {DISPLAY_PHONE}
         </a>
       </div>
 
@@ -91,9 +92,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               data-testid="button-call-header"
               onClick={() => trackPhoneClick("header_button")}
             >
-              <a href="tel:+14045803535" id="header-call-btn" data-event="phone_click">
+              <a href={`tel:${TEL_PHONE}`} id="header-call-btn" data-event="phone_click">
                 <Phone className="mr-2 h-4 w-4" />
-                (404) 580-3535
+                {DISPLAY_PHONE}
               </a>
             </Button>
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} data-testid="button-mobile-menu">
@@ -141,13 +142,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <p className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-primary"/>
                 <a
-                  href="tel:+14045803535"
+                  href={`tel:${TEL_PHONE}`}
                   id="footer-call-btn"
                   className="phone-cta hover:text-primary transition-colors"
                   data-event="phone_click"
                   onClick={() => trackPhoneClick("footer")}
                 >
-                  (404) 580-3535
+                  {DISPLAY_PHONE}
                 </a>
               </p>
               <p>info@rapidresponseatl.com</p>
@@ -205,8 +206,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           data-testid="button-mobile-call-sticky"
           onClick={() => trackPhoneClick("mobile_sticky")}
         >
-          <a href="tel:+14045803535" id="mobile-sticky-btn" data-event="phone_click">
-            📞 Call Now — (404) 580-3535
+          <a href={`tel:${TEL_PHONE}`} id="mobile-sticky-btn" data-event="phone_click">
+            📞 Call Now — {DISPLAY_PHONE}
           </a>
         </Button>
       </div>

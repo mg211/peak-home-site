@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackPhoneClick, trackFinancingClick } from "@/tracking/events";
 import PageMeta from "@/components/PageMeta";
+import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 
 const localBusinessSchema = {
   "@context": "https://schema.org",
   "@type": "HomeAndConstructionBusiness",
   "name": "Rapid Response HVAC & Electrical",
   "url": "https://www.rapidresponseatl.com",
-  "telephone": "+14045803535",
+  "telephone": TEL_PHONE,
   "email": "info@rapidresponseatl.com",
   "description": "Metro Atlanta's 24/7 HVAC repair, AC installation, heating, and licensed electrical services. Fast dispatch, flat-rate pricing, licensed & insured.",
   "foundingDate": "2008",
@@ -115,9 +116,9 @@ export default function Home() {
                 className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] hover:shadow-[0_0_40px_rgba(var(--primary),0.5)] transition-all phone-cta"
                 onClick={() => trackPhoneClick("hero_cta")}
               >
-                <a href="tel:+14045803535" id="hero-call-btn" data-testid="button-hero-call" data-event="phone_click">
+                <a href={`tel:${TEL_PHONE}`} id="hero-call-btn" data-testid="button-hero-call" data-event="phone_click">
                   <Phone className="mr-2 h-5 w-5" />
-                  Call (404) 580-3535
+                  Call {DISPLAY_PHONE}
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-primary/50 hover:bg-primary/10 transition-colors">
@@ -413,14 +414,14 @@ export default function Home() {
                   <span className="text-primary font-bold">Don't see your city?</span> We likely still service your area. Call us at{" "}
                   {/* GTM: id="service-area-call-btn" | class="phone-cta" | data-event="phone_click" */}
                   <a
-                    href="tel:+14045803535"
+                    href={`tel:${TEL_PHONE}`}
                     id="service-area-call-btn"
                     className="phone-cta text-primary font-bold hover:underline"
                     data-testid="link-service-area-call"
                     data-event="phone_click"
                     onClick={() => trackPhoneClick("service_area")}
                   >
-                    (404) 580-3535
+                    {DISPLAY_PHONE}
                   </a>{" "}
                   to confirm coverage.
                 </p>
@@ -451,8 +452,8 @@ export default function Home() {
                 className="w-full sm:w-auto h-16 px-10 text-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_rgba(var(--primary),0.3)] phone-cta"
                 onClick={() => trackPhoneClick("final_cta")}
               >
-                <a href="tel:+14045803535" id="final-cta-call-btn" data-testid="button-final-cta-call" data-event="phone_click">
-                  Call (404) 580-3535
+                <a href={`tel:${TEL_PHONE}`} id="final-cta-call-btn" data-testid="button-final-cta-call" data-event="phone_click">
+                  Call {DISPLAY_PHONE}
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-16 px-10 text-xl font-bold border-primary text-foreground hover:bg-primary/10">

@@ -44,6 +44,7 @@
 
 import { pushToDataLayer } from "./gtm";
 import { captureAttribution, type AttributionData } from "./attribution";
+import { TEL_PHONE } from "@/lib/phone";
 
 /**
  * The base URL for all server-side tracking API calls.
@@ -124,14 +125,14 @@ export function trackPhoneClick(source: string = "unknown"): void {
     event: "phone_click",
     event_category: "contact",
     event_label: source,
-    phone_number: "+14045803535",
+    phone_number: TEL_PHONE,
   });
 
   // 2. Forward to backend for server-side logging + GA4 MP
   void forwardToServer("/track-phone", {
     event_name: "phone_click",
     source,
-    phone_number: "+14045803535",
+    phone_number: TEL_PHONE,
   });
 }
 

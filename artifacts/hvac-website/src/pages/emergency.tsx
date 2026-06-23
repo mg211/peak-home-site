@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { trackEmergencyClick, trackPhoneClick } from "@/tracking/events";
 import PageMeta from "@/components/PageMeta";
+import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 
 export default function Emergency() {
   return (
@@ -49,9 +50,9 @@ export default function Emergency() {
               data-event="emergency_click"
               onClick={() => { trackEmergencyClick("hero_call"); trackPhoneClick("emergency_hero"); }}
             >
-              <a href="tel:+14045803535" id="emergency-call-btn" data-testid="button-emergency-call" data-event="phone_click">
+              <a href={`tel:${TEL_PHONE}`} id="emergency-call-btn" data-testid="button-emergency-call" data-event="phone_click">
                 <Phone className="mr-4 h-8 w-8" />
-                CALL NOW: (404) 580-3535
+                CALL NOW: {DISPLAY_PHONE}
               </a>
             </Button>
           </motion.div>
@@ -156,9 +157,9 @@ export default function Emergency() {
             data-event="emergency_click"
             onClick={() => { trackEmergencyClick("guarantee_cta"); trackPhoneClick("emergency_guarantee"); }}
           >
-            <a href="tel:+14045803535" id="emergency-guarantee-call-btn" data-event="phone_click">
+            <a href={`tel:${TEL_PHONE}`} id="emergency-guarantee-call-btn" data-event="phone_click">
               <Phone className="mr-3 h-6 w-6" />
-              Call Now — We're Ready: (404) 580-3535
+              Call Now — We're Ready: {DISPLAY_PHONE}
             </a>
           </Button>
         </motion.div>

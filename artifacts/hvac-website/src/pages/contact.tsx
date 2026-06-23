@@ -39,6 +39,7 @@ import { useLocation } from "wouter";
 import { trackFormSubmit, postLeadToServer, trackPhoneClick } from "@/tracking/events";
 import { getAttributionForForm } from "@/tracking/attribution";
 import PageMeta from "@/components/PageMeta";
+import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -133,13 +134,13 @@ export default function Contact() {
                     <p className="text-muted-foreground mb-1">Call us 24/7 for immediate service.</p>
                     {/* GTM: id="contact-page-call-btn" | class="phone-cta" | data-event="phone_click" */}
                     <a
-                      href="tel:+14045803535"
+                      href={`tel:${TEL_PHONE}`}
                       id="contact-page-call-btn"
                       className="phone-cta text-primary font-bold hover:underline text-xl"
                       data-event="phone_click"
                       onClick={() => trackPhoneClick("contact_info")}
                     >
-                      (404) 580-3535
+                      {DISPLAY_PHONE}
                     </a>
                   </div>
                 </div>
@@ -368,13 +369,13 @@ export default function Contact() {
                   <p className="text-sm text-foreground mb-2">Don't wait for an email. Call our 24/7 dispatch.</p>
                   {/* GTM: id="contact-emergency-call-btn" | class="phone-cta" | data-event="phone_click" */}
                   <a
-                    href="tel:+14045803535"
+                    href={`tel:${TEL_PHONE}`}
                     id="contact-emergency-call-btn"
                     className="phone-cta text-destructive font-bold text-lg hover:underline"
                     data-event="phone_click"
                     onClick={() => trackPhoneClick("contact_emergency")}
                   >
-                    (404) 580-3535
+                    {DISPLAY_PHONE}
                   </a>
                 </div>
               </CardContent>

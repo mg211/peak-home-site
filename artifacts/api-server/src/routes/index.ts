@@ -8,6 +8,7 @@ import demoRouter from "./demo";
 import authRouter from "./auth";
 import auditRouter from "./audit";
 import auditWebhooksRouter from "./audit-webhooks";
+import twilioRouter from "./twilio";
 
 const router: IRouter = Router();
 
@@ -44,6 +45,14 @@ router.use(adminSeedRouter);
  * GET /api/demo/admin/*
  */
 router.use(demoRouter);
+
+/**
+ * Twilio call tracking webhooks — public (Twilio servers, not browsers).
+ * POST /api/twilio/voice   — TwiML to forward inbound call
+ * POST /api/twilio/status  — Status callback; records completed calls as leads
+ * Requests are signature-verified using TWILIO_AUTH_TOKEN.
+ */
+router.use(twilioRouter);
 
 /**
  * Audit webhook + tracking endpoints (public, must be registered BEFORE

@@ -46,6 +46,7 @@ import { getAttribution } from "@/tracking/attribution";
 import { useEffect } from "react";
 import { pushToDataLayer } from "@/tracking/gtm";
 import PageMeta from "@/components/PageMeta";
+import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 
 export default function ThankYou() {
   const attribution = getAttribution();
@@ -124,9 +125,9 @@ export default function ThankYou() {
           data-event="phone_click"
           onClick={() => trackPhoneClick("thank_you_page")}
         >
-          <a href="tel:+14045803535">
+          <a href={`tel:${TEL_PHONE}`}>
             <Phone className="mr-3 h-6 w-6" />
-            (404) 580-3535
+            {DISPLAY_PHONE}
           </a>
         </Button>
 
@@ -154,9 +155,9 @@ export default function ThankYou() {
             data-event="emergency_click"
             onClick={() => { trackEmergencyClick("thank_you_emergency"); trackPhoneClick("thank_you_emergency"); }}
           >
-            <a href="tel:+14045803535">
+            <a href={`tel:${TEL_PHONE}`}>
               <Phone className="mr-2 h-4 w-4" />
-              Emergency Line: (404) 580-3535
+              Emergency Line: {DISPLAY_PHONE}
             </a>
           </Button>
         </div>
