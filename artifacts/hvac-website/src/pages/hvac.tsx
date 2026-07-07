@@ -35,7 +35,7 @@ export default function HVAC() {
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
               Emergency HVAC Repair Atlanta — Climate Control Experts
             </h1>
@@ -57,7 +57,7 @@ export default function HVAC() {
             { title: "Preventive Maintenance", icon: Settings, desc: "Keep your system running efficiently and extend its lifespan with regular tune-ups.", items: ["Spring/Fall tune-ups", "Priority scheduling", "Repair discounts"] },
             { title: "Ductwork", icon: Drill, desc: "Improve efficiency and air flow with expert duct repair and installation.", items: ["Duct sealing", "Custom duct design", "Insulation upgrades"] },
           ].map((service, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+            <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: i * 0.1 }}>
               <Card className="bg-card h-full border-border hover:border-primary/50 transition-colors">
                 <CardHeader>
                   <service.icon className="h-10 w-10 text-primary mb-4" />

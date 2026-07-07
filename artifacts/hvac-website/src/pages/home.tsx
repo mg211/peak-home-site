@@ -89,7 +89,7 @@ export default function Home() {
         <div className="container mx-auto relative z-20">
           <div className="max-w-3xl mx-auto text-center">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
@@ -104,7 +104,7 @@ export default function Home() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
               className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
@@ -186,9 +186,9 @@ export default function Home() {
       {/* Services Grid */}
       <section className="py-24 container mx-auto px-4">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.1 }}
           className="text-center mb-16"
         >
           <h2 className="font-barlow text-4xl md:text-5xl font-bold uppercase tracking-tight">Our Services</h2>
@@ -198,9 +198,9 @@ export default function Home() {
         <div className="grid md:grid-cols-2 gap-8">
           {/* HVAC Card */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
+            initial={{ opacity: 0, x: -12 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.1 }}
           >
             <Card className="h-full bg-card hover:bg-card/80 transition-colors border-border overflow-hidden group">
               <div className="h-2 w-full bg-primary" />
@@ -231,9 +231,9 @@ export default function Home() {
 
           {/* Electrical Card */}
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 12 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.1 }}
           >
             <Card className="h-full bg-card hover:bg-card/80 transition-colors border-border overflow-hidden group">
               <div className="h-2 w-full bg-accent" />
@@ -295,9 +295,9 @@ export default function Home() {
       {/* Testimonials */}
       <section className="py-24 container mx-auto px-4 bg-background">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.1 }}
           className="text-center mb-16"
         >
           <h2 className="font-barlow text-4xl md:text-5xl font-bold uppercase tracking-tight">What Metro Atlanta Homeowners Say</h2>
@@ -312,9 +312,9 @@ export default function Home() {
           ].map((review, i) => (
             <motion.div
               key={i}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              viewport={{ once: true, amount: 0.1 }}
               transition={{ delay: i * 0.1 }}
             >
               <Card className="h-full bg-card border-border">
@@ -354,9 +354,9 @@ export default function Home() {
       <section className="py-24 bg-muted border-y border-border">
         <div className="container mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.1 }}
             className="text-center mb-12"
           >
             <h2 className="font-barlow text-4xl md:text-5xl font-bold uppercase tracking-tight">Serving All of Metro Atlanta</h2>
@@ -368,9 +368,9 @@ export default function Home() {
 
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -12 }}
               whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              viewport={{ once: true, amount: 0.1 }}
               className="relative rounded-2xl overflow-hidden border border-border shadow-xl aspect-[4/3]"
             >
               <img
@@ -389,9 +389,9 @@ export default function Home() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 12 }}
               whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              viewport={{ once: true, amount: 0.1 }}
             >
               <h3 className="font-barlow text-2xl font-bold uppercase tracking-wide mb-6 text-foreground text-center md:text-left">Cities We Serve</h3>
               <div className="flex flex-wrap gap-2" data-testid="service-area-cities">
@@ -439,7 +439,7 @@ export default function Home() {
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.1 }}
           >
             <h2 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight mb-6">Ready to Get Started?<br/>We're Ready Too.</h2>
             <p className="text-xl md:text-2xl text-muted-foreground font-medium mb-10">

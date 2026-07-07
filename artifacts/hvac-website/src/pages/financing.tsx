@@ -18,7 +18,7 @@ export default function Financing() {
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
               Flexible Financing for Every Budget
             </h1>
@@ -53,7 +53,7 @@ export default function Financing() {
             { title: "12-Month Low Rate", desc: "Manageable monthly payments with a low fixed APR.", icon: CalendarDays, highlight: false },
             { title: "18-Month Extended", desc: "Our lowest monthly payment option for larger projects.", icon: DollarSign, highlight: false },
           ].map((plan, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+            <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: i * 0.1 }}>
               <Card className={`bg-card h-full border ${plan.highlight ? 'border-primary shadow-[0_0_15px_rgba(var(--primary),0.2)]' : 'border-border'} hover:border-primary/50 transition-all`}>
                 {plan.highlight && (
                   <div className="bg-primary text-primary-foreground text-center text-sm font-bold py-1 uppercase tracking-wider">

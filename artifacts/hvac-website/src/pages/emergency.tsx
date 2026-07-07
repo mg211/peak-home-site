@@ -119,9 +119,9 @@ export default function Emergency() {
       {/* 24/7 Guarantee Section */}
       <section className="py-20 container max-w-4xl mx-auto" data-testid="section-247-guarantee">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.1 }}
           className="bg-gradient-to-br from-destructive/20 to-[#1A0B0B] border border-destructive/40 rounded-3xl p-10 md:p-16 text-center shadow-[0_0_60px_rgba(220,38,38,0.15)]"
         >
           <div className="inline-flex items-center justify-center p-4 bg-destructive/20 rounded-full mb-6 border border-destructive/40">

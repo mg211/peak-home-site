@@ -15,7 +15,7 @@ export default function About() {
       {/* Hero */}
       <section className="bg-card py-20 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
               Metro Atlanta's Trusted Team Since 2008
             </h1>
@@ -72,10 +72,10 @@ export default function About() {
               { name: "Jordan W.", role: "Master Electrician", img: "/images/team-jordan.png" },
               { name: "Casey S.", role: "Customer Service Lead", img: "/images/team-casey.png" },
             ].map((member, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+              <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: i * 0.1 }}>
                 <Card className="bg-card border-border overflow-hidden text-center">
                   <div className="aspect-square bg-muted">
-                    <img src={member.img} alt={member.name} className="w-full h-full object-cover" loading="lazy" />
+                    <img src={member.img} alt={member.name} className="w-full h-full object-cover" loading="lazy" width="400" height="400" />
                   </div>
                   <CardContent className="pt-6">
                     <h3 className="font-bold text-xl">{member.name}</h3>

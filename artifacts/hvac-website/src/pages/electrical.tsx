@@ -35,7 +35,7 @@ export default function Electrical() {
       <section className="bg-card py-20 border-b border-border relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-accent/5 to-transparent pointer-events-none" />
         <div className="container relative z-10 text-center max-w-4xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <div className="inline-flex items-center justify-center p-3 bg-accent/10 rounded-full mb-6">
               <Zap className="h-8 w-8 text-accent" />
             </div>
@@ -60,7 +60,7 @@ export default function Electrical() {
             { title: "Outlet Repair", icon: Plug, desc: "Fix dead outlets, upgrading to GFCI/AFCI for enhanced safety.", items: ["GFCI/AFCI upgrades", "USB outlet additions", "Switch replacement"] },
             { title: "Surge Protection", icon: ShieldAlert, desc: "Protect your expensive electronics from lightning and grid surges.", items: ["Whole-home protectors", "Panel-mounted units", "Warranty coverage"] },
           ].map((service, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+            <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: i * 0.1 }}>
               <Card className="bg-card h-full border-border hover:border-accent/50 transition-colors">
                 <CardHeader>
                   <service.icon className="h-10 w-10 text-accent mb-4" />
