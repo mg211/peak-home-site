@@ -28,7 +28,7 @@ export default function Electrical() {
     <div className="w-full pb-24">
       <PageMeta
         title="24/7 Electrician Metro Atlanta | Panel Upgrades & EV Chargers"
-        description="Licensed electricians in Metro Atlanta for panel upgrades, home rewiring, EV charger installation, generators & more. Safe, code-compliant. Call (404) 580-3535."
+        description="Licensed electricians in Metro Atlanta for panel upgrades, home rewiring, EV charger installation, generators & more. Safe, code-compliant. Call (800) 555-0147."
         canonical="/electrical"
       />
       {/* Hero */}

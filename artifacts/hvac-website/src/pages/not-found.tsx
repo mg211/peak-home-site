@@ -6,8 +6,8 @@ export default function NotFound() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
       <PageMeta
-        title="Page Not Found | Rapid Response HVAC & Electrical"
-        description="The page you're looking for doesn't exist. Visit our homepage or contact Rapid Response HVAC & Electrical at (404) 580-3535."
+        title="Page Not Found | Peak Home Services"
+        description="The page you're looking for doesn't exist. Visit our homepage or contact Peak Home Services at (800) 555-0147."
         noindex
       />
       <Card className="w-full max-w-md mx-4">

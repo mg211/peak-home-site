@@ -10,7 +10,7 @@
  *
  * HOW UTM PARAMETERS WORK:
  * When you run an ad or share a link, you append UTM parameters to the URL:
- *   https://rapidresponseatl.com/?utm_source=google&utm_medium=cpc&utm_campaign=ac-repair-summer
+ *   https://www.peakhomeservices.com/?utm_source=google&utm_medium=cpc&utm_campaign=ac-repair-summer
  *
  * The five standard UTM parameters are:
  *   - utm_source   → Where the traffic came from (google, facebook, email)

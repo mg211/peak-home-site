@@ -8,7 +8,7 @@ interface PageMetaProps {
   noindex?: boolean;
 }
 
-const BASE_URL = "https://rapidresponseatl.com";
+const BASE_URL = "https://www.peakhomeservices.com";
 
 export default function PageMeta({ title, description, canonical, schema, noindex }: PageMetaProps) {
   const canonicalUrl = canonical ? `${BASE_URL}${canonical}` : undefined;
@@ -23,7 +23,7 @@ export default function PageMeta({ title, description, canonical, schema, noinde
       <meta property="og:description" content={description} />
       <meta property="og:type" content="website" />
       {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-      <meta property="og:site_name" content="Rapid Response HVAC &amp; Electrical" />
+      <meta property="og:site_name" content="Peak Home Services" />
       <meta name="twitter:card" content="summary" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />

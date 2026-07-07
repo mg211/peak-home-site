@@ -2,7 +2,7 @@
  * Emergency Page
  *
  * ─── GTM PHONE TRACKING ───────────────────────────────────────────────────
- * Phone number: (404) 580-3535 | tel:+14045803535
+ * Phone number: (800) 555-0147 | tel:+18005550147
  * All phone CTAs have class="phone-cta" | data-event="phone_click" | unique id.
  *
  * Emergency events also fire data-event="emergency_click" for separate
@@ -23,7 +23,7 @@ export default function Emergency() {
     <div className="w-full bg-[#1A0B0B]">
       <PageMeta
         title="Emergency HVAC & Electrical Repair Atlanta | 45-Min Dispatch"
-        description="HVAC or electrical emergency in Metro Atlanta? Rapid Response dispatches in 45 minutes, 24/7/365. No extra off-hours fees. Licensed & insured. Call (404) 580-3535."
+        description="HVAC or electrical emergency in Metro Atlanta? Peak Home Services dispatches in 45 minutes, 24/7/365. No extra off-hours fees. Licensed & insured. Call (800) 555-0147."
         canonical="/emergency"
       />
       {/* Max Urgency Hero */}
@@ -46,7 +46,7 @@ export default function Emergency() {
             <Button
               asChild
               size="lg"
-              className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all animate-bounce hover:animate-none phone-cta"
+              className="h-24 w-full md:w-auto md:px-16 text-3xl font-black bg-destructive hover:bg-destructive/90 text-white shadow-[0_0_50px_rgba(220,38,38,0.5)] hover:shadow-[0_0_80px_rgba(220,38,38,0.7)] transition-all md:animate-bounce hover:animate-none phone-cta"
               data-event="emergency_click"
               onClick={() => { trackEmergencyClick("hero_call"); trackPhoneClick("emergency_hero"); }}
             >

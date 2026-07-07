@@ -6,7 +6,7 @@ import { trackPhoneClick, trackEmergencyClick } from "@/tracking/events";
 import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 
 /**
- * PHONE NUMBER: (404) 580-3535 | tel:+14045803535
+ * PHONE NUMBER: (800) 555-0147 | tel:+18005550147
  *
  * ─── GTM TARGETING GUIDE ──────────────────────────────────────────────────
  * All phone CTAs in this layout use:
@@ -69,7 +69,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Zap className="h-5 w-5 text-primary" />
             </div>
             <div className="flex flex-col">
-              <span className="font-barlow font-bold text-xl leading-none tracking-wide text-foreground">RAPID RESPONSE</span>
+              <span className="font-barlow font-bold text-xl leading-none tracking-wide text-foreground">PEAK HOME</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">HVAC & Electrical</span>
             </div>
           </Link>
@@ -131,13 +131,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link href="/" className="flex items-center gap-2 group mb-2">
               <Zap className="h-6 w-6 text-primary" />
               <div className="flex flex-col">
-                <span className="font-barlow font-bold text-xl leading-none text-foreground">RAPID RESPONSE</span>
+                <span className="font-barlow font-bold text-xl leading-none text-foreground">PEAK HOME</span>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">HVAC & Electrical</span>
               </div>
             </Link>
             <p className="text-muted-foreground text-sm">Metro Atlanta's Most Trusted HVAC & Electrical Team.</p>
             <div className="flex flex-col gap-2 mt-4 text-sm text-foreground/80">
-              <p>1250 Peachtree Industrial Blvd<br/>Suite 400<br/>Duluth, GA 30097</p>
+              <p>456 Commerce Drive Suite 200<br/>Atlanta, GA 30301</p>
               {/* GTM: id="footer-call-btn" | class="phone-cta" | data-event="phone_click" */}
               <p className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-primary"/>
@@ -151,7 +151,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {DISPLAY_PHONE}
                 </a>
               </p>
-              <p>info@rapidresponseatl.com</p>
+              <p>info@peakhomeservices.com</p>
             </div>
           </div>
 
@@ -189,7 +189,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="container mx-auto px-4 border-t border-border/50 pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Rapid Response HVAC & Electrical LLC. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Peak Home Services LLC. All rights reserved.</p>
         </div>
       </footer>
 

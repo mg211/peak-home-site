@@ -29,7 +29,7 @@ export default function HVAC() {
     <div className="w-full pb-24">
       <PageMeta
         title="Emergency HVAC Repair Atlanta | Same Day AC & Heating Service"
-        description="Same-day HVAC repair, AC installation, heating & air quality service across Metro Atlanta. Licensed technicians, 24/7 emergency dispatch. Call (404) 580-3535."
+        description="Same-day HVAC repair, AC installation, heating & air quality service across Metro Atlanta. Licensed technicians, 24/7 emergency dispatch. Call (800) 555-0147."
         canonical="/hvac"
       />
       {/* Hero */}
@@ -85,7 +85,7 @@ export default function HVAC() {
         <div className="container mx-auto">
           <div className="text-center mb-12">
             <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight mb-4">Our Work Speaks for Itself</h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">See the difference a professional Rapid Response installation makes.</p>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">See the difference a professional Peak Home Services installation makes.</p>
           </div>
           <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
             <div className="relative rounded-lg overflow-hidden border border-border bg-card">

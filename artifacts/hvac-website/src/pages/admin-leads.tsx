@@ -553,7 +553,7 @@ export default function AdminLeads({
     return (
       <>
         <PageMeta
-          title="Admin · Leads · Rapid Response HVAC"
+          title="Admin · Leads · Peak Home Services"
           description="Internal lead dashboard"
           noindex
         />
@@ -572,7 +572,7 @@ export default function AdminLeads({
     return (
       <>
         <PageMeta
-          title="Admin · Sign in · Rapid Response HVAC"
+          title="Admin · Sign in · Peak Home Services"
           description="Sign in to view leads"
           noindex
         />
@@ -601,7 +601,7 @@ export default function AdminLeads({
   return (
     <>
       <PageMeta
-        title="Admin · Leads · Rapid Response HVAC"
+        title="Admin · Leads · Peak Home Services"
         description="Internal lead dashboard"
         noindex
       />

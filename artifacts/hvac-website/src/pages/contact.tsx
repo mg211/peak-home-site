@@ -100,8 +100,8 @@ export default function Contact() {
   return (
     <div className="w-full pb-24">
       <PageMeta
-        title="Free HVAC & Electrical Estimate | Contact Rapid Response Atlanta"
-        description="Get a free HVAC or electrical estimate from Rapid Response in Metro Atlanta. We respond within 15 minutes during business hours. Call or fill out our form — (404) 580-3535."
+        title="Free HVAC & Electrical Estimate | Contact Peak Home Services Atlanta"
+        description="Get a free HVAC or electrical estimate from Peak Home Services in Metro Atlanta. We respond within 15 minutes during business hours. Call or fill out our form — (800) 555-0147."
         canonical="/contact"
       />
       {/* Hero */}
@@ -152,7 +152,7 @@ export default function Contact() {
                   <div>
                     <h3 className="font-bold text-lg">Email</h3>
                     <p className="text-muted-foreground mb-1">For general inquiries and estimates.</p>
-                    <a href="mailto:info@rapidresponseatl.com" className="font-medium text-foreground hover:text-primary">info@rapidresponseatl.com</a>
+                    <a href="mailto:info@peakhomeservices.com" className="font-medium text-foreground hover:text-primary">info@peakhomeservices.com</a>
                   </div>
                 </div>
 
@@ -163,9 +163,8 @@ export default function Contact() {
                   <div>
                     <h3 className="font-bold text-lg">Headquarters</h3>
                     <p className="text-muted-foreground">
-                      1250 Peachtree Industrial Blvd<br />
-                      Suite 400<br />
-                      Duluth, GA 30097
+                      456 Commerce Drive Suite 200<br />
+                      Atlanta, GA 30301
                     </p>
                   </div>
                 </div>
@@ -187,7 +186,7 @@ export default function Contact() {
             </div>
 
             <div className="rounded-lg overflow-hidden border border-border h-64 bg-muted">
-              <img src="/images/service-map.png" alt="Service Area Map" className="w-full h-full object-cover" />
+              <img src="/images/service-map.png" alt="Service Area Map" className="w-full h-full object-cover" loading="lazy" />
             </div>
           </div>
 

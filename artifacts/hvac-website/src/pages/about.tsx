@@ -54,10 +54,10 @@ export default function About() {
       <section className="py-20 container max-w-4xl mx-auto">
         <div className="prose prose-invert lg:prose-xl mx-auto">
           <p className="text-muted-foreground leading-relaxed">
-            When Rapid Response was founded over 15 years ago, we saw a gap in the Metro Atlanta service industry. Too many companies were either massive, impersonal corporate chains that treated customers like numbers, or unreliable "chuck-in-a-truck" operations that left jobs half-finished.
+            When Peak Home Services was founded over 15 years ago, we saw a gap in the Metro Atlanta service industry. Too many companies were either massive, impersonal corporate chains that treated customers like numbers, or unreliable "chuck-in-a-truck" operations that left jobs half-finished.
           </p>
           <p className="text-muted-foreground leading-relaxed mt-6">
-            We built our company right in the middle: large enough to handle emergency dispatches at 2 AM, but local enough to remember your name. Our technicians are highly trained, drug-tested, and background-checked. When a Rapid Response van pulls into your driveway, you can rest assured that a true professional is on the job.
+            We built our company right in the middle: large enough to handle emergency dispatches at 2 AM, but local enough to remember your name. Our technicians are highly trained, drug-tested, and background-checked. When a Peak Home Services van pulls into your driveway, you can rest assured that a true professional is on the job.
           </p>
         </div>
       </section>
@@ -68,14 +68,14 @@ export default function About() {
           <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight text-center mb-12">Meet the Leadership</h2>
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {[
-              { name: "Mike R.", role: "HVAC Lead", img: "/images/team-mike.png" },
-              { name: "Darnell W.", role: "Master Electrician", img: "/images/team-darnell.png" },
-              { name: "Tamara S.", role: "Customer Service Lead", img: "/images/team-tamara.png" },
+              { name: "Alex R.", role: "HVAC Lead", img: "/images/team-alex.png" },
+              { name: "Jordan W.", role: "Master Electrician", img: "/images/team-jordan.png" },
+              { name: "Casey S.", role: "Customer Service Lead", img: "/images/team-casey.png" },
             ].map((member, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
                 <Card className="bg-card border-border overflow-hidden text-center">
                   <div className="aspect-square bg-muted">
-                    <img src={member.img} alt={member.name} className="w-full h-full object-cover" />
+                    <img src={member.img} alt={member.name} className="w-full h-full object-cover" loading="lazy" />
                   </div>
                   <CardContent className="pt-6">
                     <h3 className="font-bold text-xl">{member.name}</h3>

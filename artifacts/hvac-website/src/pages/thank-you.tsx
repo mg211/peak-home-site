@@ -84,8 +84,8 @@ export default function ThankYou() {
   return (
     <div className="w-full min-h-[80vh] flex flex-col items-center justify-center pb-24 px-4">
       <PageMeta
-        title="Request Received | Rapid Response HVAC & Electrical"
-        description="Thank you for contacting Rapid Response HVAC & Electrical. A team member will call you within 15 minutes during business hours."
+        title="Request Received | Peak Home Services"
+        description="Thank you for contacting Peak Home Services. A team member will call you within 15 minutes during business hours."
         canonical="/thank-you"
         noindex
       />
@@ -106,7 +106,7 @@ export default function ThankYou() {
           Request Received!
         </h1>
         <p className="text-xl text-muted-foreground font-medium mb-2">
-          Thank you for contacting Rapid Response HVAC & Electrical.
+          Thank you for contacting Peak Home Services.
         </p>
         <p className="text-lg text-muted-foreground mb-10">
           A member of our team will call you within <strong className="text-foreground">15 minutes</strong> during business hours.

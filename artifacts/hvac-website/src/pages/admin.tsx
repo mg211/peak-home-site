@@ -585,7 +585,7 @@ export default function Admin({
   if (requireAuth && authLoading) {
     return (
       <>
-        <PageMeta title="Admin · Rapid Response HVAC" description="Dashboard" noindex />
+        <PageMeta title="Admin · Peak Home Services" description="Dashboard" noindex />
         <section className="min-h-screen bg-background py-12">
           <div className="container mx-auto">
             <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
@@ -622,7 +622,7 @@ export default function Admin({
 
   return (
     <>
-      <PageMeta title="Admin · Dashboard · Rapid Response HVAC" description="Lead intelligence" noindex />
+      <PageMeta title="Admin · Dashboard · Peak Home Services" description="Lead intelligence" noindex />
       <section className="min-h-screen bg-background py-10">
         <div className="container mx-auto space-y-6">
           {/* Top bar */}

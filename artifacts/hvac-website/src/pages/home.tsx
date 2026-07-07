@@ -10,10 +10,10 @@ import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
 const localBusinessSchema = {
   "@context": "https://schema.org",
   "@type": "HomeAndConstructionBusiness",
-  "name": "Rapid Response HVAC & Electrical",
-  "url": "https://www.rapidresponseatl.com",
+  "name": "Peak Home Services",
+  "url": "https://www.peakhomeservices.com",
   "telephone": TEL_PHONE,
-  "email": "info@rapidresponseatl.com",
+  "email": "info@peakhomeservices.com",
   "description": "Metro Atlanta's 24/7 HVAC repair, AC installation, heating, and licensed electrical services. Fast dispatch, flat-rate pricing, licensed & insured.",
   "foundingDate": "2008",
   "areaServed": {
@@ -23,10 +23,10 @@ const localBusinessSchema = {
   },
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "1250 Peachtree Industrial Blvd, Suite 400",
-    "addressLocality": "Duluth",
+    "streetAddress": "456 Commerce Drive Suite 200",
+    "addressLocality": "Atlanta",
     "addressRegion": "GA",
-    "postalCode": "30097",
+    "postalCode": "30301",
     "addressCountry": "US"
   },
   "openingHoursSpecification": [
@@ -64,7 +64,7 @@ const localBusinessSchema = {
  *   - data-event="phone_click" → GTM Custom Event trigger
  *   - Unique id attribute      → GTM Click ID trigger
  *
- * Phone number: (404) 580-3535 | tel:+14045803535
+ * Phone number: (800) 555-0147 | tel:+18005550147
  * ──────────────────────────────────────────────────────────────────────────
  */
 
@@ -72,17 +72,17 @@ export default function Home() {
   return (
     <div className="w-full">
       <PageMeta
-        title="Rapid Response HVAC & Electrical | Metro Atlanta's #1 HVAC Team | (404) 580-3535"
-        description="Metro Atlanta's #1 rated HVAC & electrical company. 24/7 emergency service, same-day AC repair, panel upgrades & more. Licensed & insured. Fast dispatch. Call (404) 580-3535."
+        title="Peak Home Services | Metro Atlanta's #1 HVAC Team | (800) 555-0147"
+        description="Metro Atlanta's #1 rated HVAC & electrical company. 24/7 emergency service, same-day AC repair, panel upgrades & more. Licensed & insured. Fast dispatch. Call (800) 555-0147."
         canonical="/"
         schema={localBusinessSchema}
       />
       {/* Hero Section */}
       <section className="relative min-h-[90vh] flex items-center pt-20 pb-32 overflow-hidden bg-background">
         <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-background/80 mix-blend-multiply z-10" />
+          <div className="hidden md:block absolute inset-0 bg-background/80 mix-blend-multiply z-10" />
           <img src="/images/hero-bg.png" alt="HVAC Technician" className="w-full h-full object-cover opacity-60" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] z-10" />
+          <div className="hidden md:block absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] z-10" />
           <div className="absolute inset-0 bg-radial-[circle_at_center,transparent_0%,hsl(var(--background))_100%] z-10" />
         </div>
 
@@ -266,7 +266,7 @@ export default function Home() {
 
       {/* Financing Banner */}
       <section className="bg-primary text-primary-foreground py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.1)_50%,transparent_75%)] bg-[length:250px_250px] animate-[slide_10s_linear_infinite]" />
+        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.1)_50%,transparent_75%)] bg-[length:250px_250px] md:animate-[slide_10s_linear_infinite]" />
         <div className="container relative z-10 text-center max-w-4xl mx-auto">
           <div className="inline-flex items-center gap-2 bg-primary-foreground/10 px-4 py-2 rounded-full text-sm font-bold mb-8 border border-primary-foreground/20 backdrop-blur">
             <Star className="h-4 w-4 text-accent" />
@@ -306,7 +306,7 @@ export default function Home() {
 
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { name: "Marcus T.", location: "Alpharetta", text: "AC went out Friday night. Rapid Response had someone here by 10pm and we were cool by midnight. Incredible service.", initials: "MT" },
+            { name: "Marcus T.", location: "Alpharetta", text: "AC went out Friday night. Peak Home Services had someone here by 10pm and we were cool by midnight. Incredible service.", initials: "MT" },
             { name: "Jennifer L.", location: "Roswell", text: "They upgraded our entire panel, installed a whole-home generator, and were cleaner than any contractor we've ever had. Worth every penny.", initials: "JL" },
             { name: "David K.", location: "Marietta", text: "Fair pricing, no surprises, showed up on time. First time I've used an HVAC company and not felt ripped off. They're our company for life.", initials: "DK" }
           ].map((review, i) => (
@@ -340,7 +340,7 @@ export default function Home() {
 
         <div className="mt-12 text-center">
           <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-card border border-border">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" className="h-5 w-5" />
+            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" className="h-5 w-5" loading="lazy" />
             <span className="font-bold text-foreground">4.9</span>
             <div className="flex gap-0.5">
               {[...Array(5)].map((_, j) => <Star key={j} className="h-4 w-4 fill-primary text-primary" />)}
@@ -377,6 +377,7 @@ export default function Home() {
                 src="/images/service-map.png"
                 alt="Metro Atlanta service area map"
                 className="w-full h-full object-cover"
+                loading="lazy"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
               <div className="absolute bottom-4 left-4 right-4">

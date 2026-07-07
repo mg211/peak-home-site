@@ -24,9 +24,9 @@
  * line — that would show the tracking number but route calls around Twilio.
  */
 
-/** Formatted phone number shown in buttons and link text, e.g. "(404) 580-3535" */
+/** Formatted phone number shown in buttons and link text, e.g. "(800) 555-0147" */
 export const DISPLAY_PHONE: string =
-  (import.meta.env.VITE_DISPLAY_PHONE as string | undefined) ?? "(404) 580-3535";
+  (import.meta.env.VITE_DISPLAY_PHONE as string | undefined) ?? "(800) 555-0147";
 
 /**
  * Normalise a display-format phone string to E.164 for use in tel: links.
@@ -34,7 +34,7 @@ export const DISPLAY_PHONE: string =
  * the result is a 10-digit number.
  *
  * Examples:
- *   "(404) 580-3535"  →  "+14045803535"
+ *   "(800) 555-0147"  →  "+18005550147"
  *   "+1 (770) 555-0100"  →  "+17705550100"
  */
 function toE164(display: string): string {
@@ -49,12 +49,12 @@ const _viteDisplayPhone = import.meta.env.VITE_DISPLAY_PHONE as string | undefin
 const _viteTelPhone = import.meta.env.VITE_TEL_PHONE as string | undefined;
 
 /**
- * E.164 phone number for href="tel:…" links, e.g. "+14045803535".
+ * E.164 phone number for href="tel:…" links, e.g. "+18005550147".
  *
  * Resolution order:
  *   1. VITE_TEL_PHONE env var (explicit override)
  *   2. VITE_DISPLAY_PHONE env var normalised to E.164 (derived automatically)
- *   3. Hardcoded fallback "+14045803535"
+ *   3. Hardcoded fallback "+18005550147"
  *
  * This ensures that setting only VITE_DISPLAY_PHONE is sufficient: both the
  * displayed number and the tel: link point to the Twilio number, so every
@@ -62,4 +62,4 @@ const _viteTelPhone = import.meta.env.VITE_TEL_PHONE as string | undefined;
  */
 export const TEL_PHONE: string =
   _viteTelPhone ??
-  (_viteDisplayPhone ? toE164(_viteDisplayPhone) : "+14045803535");
+  (_viteDisplayPhone ? toE164(_viteDisplayPhone) : "+18005550147");
