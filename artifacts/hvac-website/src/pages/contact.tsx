@@ -24,7 +24,6 @@
  * ─────────────────────────────────────────────────────────────────────────
  */
 
-import { motion } from "framer-motion";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,33 +103,32 @@ export default function Contact() {
         description="Get a free HVAC or electrical estimate from Peak Home Services in Metro Atlanta. We respond within 15 minutes during business hours. Call or fill out our form — (800) 555-0147."
         canonical="/contact"
       />
+
       {/* Hero */}
-      <section className="bg-card py-20 border-b border-border">
+      <section className="bg-muted py-16 border-b border-border">
         <div className="container text-center max-w-4xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
-              Contact & Free Estimates
-            </h1>
-            <p className="text-xl text-muted-foreground font-medium">
-              Ready to get your home back to comfortable? Reach out and we'll dispatch a tech or provide an estimate.
-            </p>
-          </motion.div>
+          <h1 className="font-sans font-extrabold text-4xl md:text-5xl tracking-tight text-foreground mb-6">
+            Contact & Free Estimates
+          </h1>
+          <p className="text-xl text-muted-foreground font-medium">
+            Ready to get your home back to comfortable? Reach out and we'll dispatch a tech or provide an estimate.
+          </p>
         </div>
       </section>
 
-      <section className="py-20 container mx-auto">
+      <section className="py-16 container mx-auto">
         <div className="grid lg:grid-cols-5 gap-12">
           {/* Left Col: Info */}
           <div className="lg:col-span-2 space-y-8">
             <div>
-              <h2 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-6">Get In Touch</h2>
+              <h2 className="font-sans font-bold text-2xl tracking-tight mb-6 text-foreground">Get In Touch</h2>
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="bg-primary/20 p-3 rounded-lg text-primary mt-1">
-                    <Phone className="h-6 w-6" />
+                  <div className="bg-primary/10 p-3 rounded text-primary mt-1 border border-primary/20">
+                    <Phone className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg">Phone</h3>
+                    <h3 className="font-bold text-lg text-foreground">Phone</h3>
                     <p className="text-muted-foreground mb-1">Call us 24/7 for immediate service.</p>
                     {/* GTM: id="contact-page-call-btn" | class="phone-cta" | data-event="phone_click" */}
                     <a
@@ -146,22 +144,22 @@ export default function Contact() {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="bg-primary/20 p-3 rounded-lg text-primary mt-1">
-                    <Mail className="h-6 w-6" />
+                  <div className="bg-primary/10 p-3 rounded text-primary mt-1 border border-primary/20">
+                    <Mail className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg">Email</h3>
+                    <h3 className="font-bold text-lg text-foreground">Email</h3>
                     <p className="text-muted-foreground mb-1">For general inquiries and estimates.</p>
                     <a href="mailto:info@peakhomeservices.com" className="font-medium text-foreground hover:text-primary">info@peakhomeservices.com</a>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="bg-primary/20 p-3 rounded-lg text-primary mt-1">
-                    <MapPin className="h-6 w-6" />
+                  <div className="bg-primary/10 p-3 rounded text-primary mt-1 border border-primary/20">
+                    <MapPin className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg">Headquarters</h3>
+                    <h3 className="font-bold text-lg text-foreground">Headquarters</h3>
                     <p className="text-muted-foreground">
                       456 Commerce Drive Suite 200<br />
                       Atlanta, GA 30301
@@ -170,11 +168,11 @@ export default function Contact() {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="bg-primary/20 p-3 rounded-lg text-primary mt-1">
-                    <Clock className="h-6 w-6" />
+                  <div className="bg-primary/10 p-3 rounded text-primary mt-1 border border-primary/20">
+                    <Clock className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg">Hours of Operation</h3>
+                    <h3 className="font-bold text-lg text-foreground">Hours of Operation</h3>
                     <ul className="text-muted-foreground space-y-1 mt-2 w-full max-w-[13rem]">
                       <li className="flex justify-between"><span>Mon - Fri:</span> <span>7:00 AM - 7:00 PM</span></li>
                       <li className="flex justify-between"><span>Saturday:</span> <span>8:00 AM - 5:00 PM</span></li>
@@ -185,16 +183,16 @@ export default function Contact() {
               </div>
             </div>
 
-            <div className="rounded-lg overflow-hidden border border-border h-64 bg-muted">
+            <div className="rounded overflow-hidden border border-border h-64 bg-muted">
               <img src="/images/service-map.png" alt="Service Area Map" className="w-full h-full object-cover" loading="lazy" />
             </div>
           </div>
 
           {/* Right Col: Form */}
           <div className="lg:col-span-3">
-            <Card className="bg-card border-border shadow-xl">
+            <Card className="bg-card border-border shadow-md">
               <CardContent className="p-8">
-                <h2 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request an Estimate</h2>
+                <h2 className="font-sans font-bold text-2xl tracking-tight mb-2 text-foreground">Request an Estimate</h2>
                 <p className="text-muted-foreground mb-8">Fill out the form below. We respond to all requests within 15 minutes during regular hours.</p>
 
                 {/*
@@ -353,7 +351,7 @@ export default function Contact() {
                     */}
                     <Button
                       type="submit"
-                      className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground"
+                      className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
                       id="lead-form-submit"
                       data-testid="button-submit-contact"
                       data-event="generate_lead"
@@ -363,7 +361,7 @@ export default function Contact() {
                   </form>
                 </Form>
 
-                <div className="mt-8 p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-center">
+                <div className="mt-8 p-4 bg-destructive/5 border border-destructive/20 rounded text-center">
                   <p className="text-destructive font-bold mb-1">Emergency?</p>
                   <p className="text-sm text-foreground mb-2">Don't wait for an email. Call our 24/7 dispatch.</p>
                   {/* GTM: id="contact-emergency-call-btn" | class="phone-cta" | data-event="phone_click" */}

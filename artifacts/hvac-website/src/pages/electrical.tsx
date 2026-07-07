@@ -11,9 +11,7 @@
  * ──────────────────────────────────────────────────────────────────────────
  */
 
-import { motion } from "framer-motion";
-import { Link } from "wouter";
-import { Zap, Power, Lightbulb, Plug, ShieldAlert, Battery, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Zap, Power, Battery, Plug, ShieldAlert, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -31,26 +29,24 @@ export default function Electrical() {
         description="Licensed electricians in Metro Atlanta for panel upgrades, home rewiring, EV charger installation, generators & more. Safe, code-compliant. Call (800) 555-0147."
         canonical="/electrical"
       />
+
       {/* Hero */}
-      <section className="bg-card py-20 border-b border-border relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-accent/5 to-transparent pointer-events-none" />
-        <div className="container relative z-10 text-center max-w-4xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="inline-flex items-center justify-center p-3 bg-accent/10 rounded-full mb-6">
-              <Zap className="h-8 w-8 text-accent" />
-            </div>
-            <h1 className="font-barlow text-5xl md:text-6xl font-black uppercase tracking-tight text-foreground mb-6">
-              24/7 Electrician Metro Atlanta — Safe, Code-Compliant, Done Right
-            </h1>
-            <p className="text-xl text-muted-foreground font-medium">
-              Master electricians handling everything from panel upgrades to whole-home rewiring.
-            </p>
-          </motion.div>
+      <section className="bg-muted py-16 border-b border-border">
+        <div className="container text-center max-w-4xl mx-auto">
+          <div className="inline-flex items-center justify-center p-3 bg-accent/10 rounded mb-6 border border-accent/20">
+            <Zap className="h-7 w-7 text-accent" />
+          </div>
+          <h1 className="font-sans font-extrabold text-4xl md:text-5xl tracking-tight text-foreground mb-6">
+            24/7 Electrician Metro Atlanta — Safe, Code-Compliant, Done Right
+          </h1>
+          <p className="text-xl text-muted-foreground font-medium">
+            Master electricians handling everything from panel upgrades to whole-home rewiring.
+          </p>
         </div>
       </section>
 
       {/* Services Grid */}
-      <section className="py-20 container mx-auto">
+      <section className="py-16 container mx-auto">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[
             { title: "Panel Upgrades", icon: Power, desc: "Modernize your home's electrical capacity for safety and new appliances.", items: ["100A to 200A upgrades", "Breaker replacement", "Code compliance checks"] },
@@ -60,11 +56,11 @@ export default function Electrical() {
             { title: "Outlet Repair", icon: Plug, desc: "Fix dead outlets, upgrading to GFCI/AFCI for enhanced safety.", items: ["GFCI/AFCI upgrades", "USB outlet additions", "Switch replacement"] },
             { title: "Surge Protection", icon: ShieldAlert, desc: "Protect your expensive electronics from lightning and grid surges.", items: ["Whole-home protectors", "Panel-mounted units", "Warranty coverage"] },
           ].map((service, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: i * 0.1 }}>
-              <Card className="bg-card h-full border-border hover:border-accent/50 transition-colors">
+            <div key={i}>
+              <Card className="bg-card h-full border-border hover:border-accent/40 hover:shadow-md transition-all">
                 <CardHeader>
                   <service.icon className="h-10 w-10 text-accent mb-4" />
-                  <CardTitle className="font-barlow text-2xl uppercase tracking-wide">{service.title}</CardTitle>
+                  <CardTitle className="font-sans font-bold text-xl text-foreground">{service.title}</CardTitle>
                   <CardDescription className="text-base text-muted-foreground">{service.desc}</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -78,25 +74,25 @@ export default function Electrical() {
                   </ul>
                 </CardContent>
               </Card>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
 
       {/* Before / After */}
-      <section className="bg-muted py-20">
+      <section className="bg-muted py-16 border-y border-border">
         <div className="container mx-auto">
           <div className="text-center mb-12">
-            <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight mb-4">Professional Upgrades</h2>
+            <h2 className="font-sans font-extrabold text-3xl tracking-tight mb-4 text-foreground">Professional Upgrades</h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Safety and organization are our top priorities for electrical panels.</p>
           </div>
           <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-            <div className="relative rounded-lg overflow-hidden border border-border bg-card">
-              <div className="absolute top-4 left-4 bg-background/80 backdrop-blur px-3 py-1 rounded text-sm font-bold border border-border z-10 uppercase tracking-wider">Before</div>
+            <div className="relative rounded overflow-hidden border border-border bg-card">
+              <div className="absolute top-4 left-4 bg-background px-3 py-1 rounded text-sm font-bold border border-border z-10 uppercase tracking-wider text-foreground">Before</div>
               <img src="/images/electrical-before.png" alt="Old electrical panel" className="w-full h-auto aspect-[3/4] object-cover" />
             </div>
-            <div className="relative rounded-lg overflow-hidden border border-border bg-card">
-              <div className="absolute top-4 left-4 bg-accent text-accent-foreground px-3 py-1 rounded text-sm font-bold shadow-lg z-10 uppercase tracking-wider">After</div>
+            <div className="relative rounded overflow-hidden border border-border bg-card">
+              <div className="absolute top-4 left-4 bg-accent text-accent-foreground px-3 py-1 rounded text-sm font-bold z-10 uppercase tracking-wider">After</div>
               <img src="/images/electrical-after.png" alt="New electrical panel" className="w-full h-auto aspect-[3/4] object-cover" />
             </div>
           </div>
@@ -104,11 +100,11 @@ export default function Electrical() {
       </section>
 
       {/* Form & FAQ */}
-      <section className="py-20 container mx-auto">
+      <section className="py-16 container mx-auto">
         <div className="grid lg:grid-cols-2 gap-16">
           {/* FAQ */}
           <div>
-            <h2 className="font-barlow text-4xl font-bold uppercase tracking-tight mb-8">Frequently Asked Questions</h2>
+            <h2 className="font-sans font-extrabold text-3xl tracking-tight mb-8 text-foreground">Frequently Asked Questions</h2>
             <Accordion type="single" collapsible className="w-full space-y-4">
               {[
                 { q: "How do I know if I need a panel upgrade?", a: "If your home is over 25 years old, you have Federal Pacific or Zinsco panels, your breakers trip frequently, or you're adding major appliances (like an EV charger or hot tub), you likely need an upgrade." },
@@ -117,7 +113,7 @@ export default function Electrical() {
                 { q: "Do you install Tesla Wall Connectors?", a: "Yes, we install all brands of Level 2 EV chargers, including Tesla Wall Connectors, ensuring your home's panel can handle the load." },
                 { q: "What causes lights to flicker?", a: "Flickering lights can be caused by a loose bulb, a faulty switch, appliances pulling too much current on startup, or loose connections in your panel. A professional should inspect persistent flickering." }
               ].map((faq, i) => (
-                <AccordionItem key={i} value={`item-${i}`} className="bg-card border border-border rounded-lg px-4">
+                <AccordionItem key={i} value={`item-${i}`} className="bg-card border border-border rounded px-4">
                   <AccordionTrigger className="text-left font-bold hover:text-accent transition-colors">{faq.q}</AccordionTrigger>
                   <AccordionContent className="text-muted-foreground leading-relaxed">{faq.a}</AccordionContent>
                 </AccordionItem>
@@ -129,8 +125,8 @@ export default function Electrical() {
               ─── GTM: id="electrical-quick-form" | class="service-request-form" ──
               All inputs have name attributes for GTM Form Variable capture.
               ──────────────────────────────────────────────────────────────────── */}
-          <div className="bg-card border border-border rounded-xl p-8 shadow-lg">
-            <h3 className="font-barlow text-3xl font-bold uppercase tracking-tight mb-2">Request Electrical Service</h3>
+          <div className="bg-card border border-border rounded p-8 shadow-md">
+            <h3 className="font-sans font-bold text-2xl tracking-tight mb-2 text-foreground">Request Electrical Service</h3>
             <p className="text-muted-foreground mb-6">Fill out the form below and we'll get back to you within 15 minutes during normal business hours.</p>
             <form
               id="electrical-quick-form"

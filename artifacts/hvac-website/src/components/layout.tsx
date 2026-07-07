@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Phone, Zap, Flame, Menu, X } from "lucide-react";
+import { Phone, Zap, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { trackPhoneClick, trackEmergencyClick } from "@/tracking/events";
@@ -32,7 +32,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-background text-foreground font-sans dark selection:bg-primary/30">
+    <div className="min-h-[100dvh] flex flex-col bg-background text-foreground font-sans selection:bg-primary/20">
 
       {/* ── EMERGENCY BANNER ────────────────────────────────────────────────
           GTM: Click on this banner triggers trackEmergencyClick.
@@ -62,14 +62,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
           GTM: The call button has id="header-call-btn" and class="phone-cta".
           Use Click ID trigger in GTM for precise targeting of this button.
       ────────────────────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2 group" data-testid="link-home">
-            <div className="bg-primary/10 p-2 rounded-lg group-hover:bg-primary/20 transition-colors">
+            <div className="bg-primary/10 p-2 rounded group-hover:bg-primary/20 transition-colors">
               <Zap className="h-5 w-5 text-primary" />
             </div>
             <div className="flex flex-col">
-              <span className="font-barlow font-bold text-xl leading-none tracking-wide text-foreground">PEAK HOME</span>
+              <span className="font-sans font-extrabold text-xl leading-none tracking-wide text-foreground">PEAK HOME</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">HVAC & Electrical</span>
             </div>
           </Link>
@@ -88,7 +88,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {/* GTM: id="header-call-btn" | class="phone-cta" | data-event="phone_click" */}
             <Button
               asChild
-              className="hidden md:flex bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_25px_rgba(var(--primary),0.5)] transition-all phone-cta"
+              className="hidden md:flex bg-primary hover:bg-primary/90 text-primary-foreground font-bold transition-colors phone-cta"
               data-testid="button-call-header"
               onClick={() => trackPhoneClick("header_button")}
             >
@@ -105,14 +105,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Nav */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-border bg-card">
+          <div className="md:hidden border-b border-border bg-background">
             <nav className="flex flex-col p-4 gap-4 text-sm font-medium">
-              <Link href="/" className="block p-2 hover:bg-muted rounded-md" data-testid="nav-mobile-home">Home</Link>
-              <Link href="/hvac" className="block p-2 hover:bg-muted rounded-md" data-testid="nav-mobile-hvac">HVAC Services</Link>
-              <Link href="/electrical" className="block p-2 hover:bg-muted rounded-md" data-testid="nav-mobile-electrical">Electrical Services</Link>
-              <Link href="/financing" className="block p-2 hover:bg-muted rounded-md" data-testid="nav-mobile-financing">Financing</Link>
-              <Link href="/about" className="block p-2 hover:bg-muted rounded-md" data-testid="nav-mobile-about">About</Link>
-              <Link href="/contact" className="block p-2 hover:bg-muted rounded-md" data-testid="nav-mobile-contact">Contact</Link>
+              <Link href="/" className="block p-2 hover:bg-muted rounded" data-testid="nav-mobile-home">Home</Link>
+              <Link href="/hvac" className="block p-2 hover:bg-muted rounded" data-testid="nav-mobile-hvac">HVAC Services</Link>
+              <Link href="/electrical" className="block p-2 hover:bg-muted rounded" data-testid="nav-mobile-electrical">Electrical Services</Link>
+              <Link href="/financing" className="block p-2 hover:bg-muted rounded" data-testid="nav-mobile-financing">Financing</Link>
+              <Link href="/about" className="block p-2 hover:bg-muted rounded" data-testid="nav-mobile-about">About</Link>
+              <Link href="/contact" className="block p-2 hover:bg-muted rounded" data-testid="nav-mobile-contact">Contact</Link>
             </nav>
           </div>
         )}
@@ -125,13 +125,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* ── FOOTER ──────────────────────────────────────────────────────────
           GTM: Footer phone link has id="footer-call-btn" | class="phone-cta"
       ────────────────────────────────────────────────────────────────────── */}
-      <footer className="bg-card border-t border-border pt-16 pb-8">
+      <footer className="bg-muted border-t border-border pt-16 pb-8">
         <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           <div className="flex flex-col gap-4">
             <Link href="/" className="flex items-center gap-2 group mb-2">
               <Zap className="h-6 w-6 text-primary" />
               <div className="flex flex-col">
-                <span className="font-barlow font-bold text-xl leading-none text-foreground">PEAK HOME</span>
+                <span className="font-sans font-extrabold text-xl leading-none text-foreground">PEAK HOME</span>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">HVAC & Electrical</span>
               </div>
             </Link>
@@ -156,7 +156,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div>
-            <h3 className="font-barlow font-bold text-lg mb-4 text-foreground">Services</h3>
+            <h3 className="font-sans font-bold text-lg mb-4 text-foreground">Services</h3>
             <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
               <li><Link href="/hvac" className="hover:text-primary transition-colors">HVAC Repair & Install</Link></li>
               <li><Link href="/electrical" className="hover:text-primary transition-colors">Electrical Services</Link></li>
@@ -167,7 +167,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div>
-            <h3 className="font-barlow font-bold text-lg mb-4 text-foreground">Company</h3>
+            <h3 className="font-sans font-bold text-lg mb-4 text-foreground">Company</h3>
             <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
               <li><Link href="/about" className="hover:text-primary transition-colors">About Us</Link></li>
               <li><Link href="/financing" className="hover:text-primary transition-colors">Financing</Link></li>
@@ -176,19 +176,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div>
-            <h3 className="font-barlow font-bold text-lg mb-4 text-foreground">Service Areas</h3>
+            <h3 className="font-sans font-bold text-lg mb-4 text-foreground">Service Areas</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Alpharetta, Roswell, Marietta, Sandy Springs, Duluth, Cumming, Norcross, Lawrenceville, and surrounding Metro Atlanta areas.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <span className="text-xs bg-muted px-2 py-1 rounded text-muted-foreground border border-border/50">Licensed & Insured</span>
-              <span className="text-xs bg-muted px-2 py-1 rounded text-muted-foreground border border-border/50">BBB Accredited</span>
-              <span className="text-xs bg-muted px-2 py-1 rounded text-muted-foreground border border-border/50">Google 4.9★ (1,200+ Reviews)</span>
-              <span className="text-xs bg-muted px-2 py-1 rounded text-muted-foreground border border-border/50">NATE Certified</span>
+              <span className="text-xs bg-background px-2 py-1 rounded text-muted-foreground border border-border">Licensed & Insured</span>
+              <span className="text-xs bg-background px-2 py-1 rounded text-muted-foreground border border-border">BBB Accredited</span>
+              <span className="text-xs bg-background px-2 py-1 rounded text-muted-foreground border border-border">Google 4.9★ (1,200+ Reviews)</span>
+              <span className="text-xs bg-background px-2 py-1 rounded text-muted-foreground border border-border">NATE Certified</span>
             </div>
           </div>
         </div>
-        <div className="container mx-auto px-4 border-t border-border/50 pt-8 text-center text-sm text-muted-foreground">
+        <div className="container mx-auto px-4 border-t border-border pt-8 text-center text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Peak Home Services LLC. All rights reserved.</p>
         </div>
       </footer>
@@ -199,10 +199,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           Set up a GTM Click ID trigger on "mobile-sticky-btn" and fire a GA4
           event tag for phone_click to track mobile call intent separately.
       ────────────────────────────────────────────────────────────────────── */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-50">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 p-3 bg-background border-t border-border z-50">
         <Button
           asChild
-          className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold h-14 text-lg shadow-lg phone-cta"
+          className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold h-14 text-lg phone-cta"
           data-testid="button-mobile-call-sticky"
           onClick={() => trackPhoneClick("mobile_sticky")}
         >

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Barlow+Condensed:wght@600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -60,81 +60,93 @@
   --font-sans: var(--app-font-sans);
   --font-serif: var(--app-font-serif);
   --font-mono: var(--app-font-mono);
-  --font-barlow: 'Barlow Condensed', sans-serif;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
-:root, .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
+/* LIGHT CORPORATE THEME */
+:root {
+  --button-outline: rgba(0, 0, 0, 0.10);
+  --badge-outline: rgba(0, 0, 0, 0.05);
 
-  --opaque-button-border-intensity: 9;
+  --opaque-button-border-intensity: 5;
 
-  --elevate-1: rgba(255,255,255, .04);
-  --elevate-2: rgba(255,255,255, .09);
+  --elevate-1: rgba(0, 0, 0, 0.04);
+  --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 220 40% 8%;
-  --foreground: 210 20% 95%;
+  /* Page background: clean white */
+  --background: 0 0% 100%;
+  --foreground: 240 35% 14%;
 
-  --border: 220 25% 22%;
+  --border: 220 15% 88%;
 
-  --card: 220 35% 12%;
-  --card-foreground: 210 20% 95%;
-  --card-border: 220 25% 22%;
+  /* Cards: white with subtle border */
+  --card: 0 0% 100%;
+  --card-foreground: 240 35% 14%;
+  --card-border: 220 15% 88%;
 
-  --sidebar: 220 40% 8%;
-  --sidebar-foreground: 210 20% 95%;
-  --sidebar-border: 220 25% 22%;
-  --sidebar-primary: 210 100% 55%;
-  --sidebar-primary-foreground: 210 20% 95%;
-  --sidebar-accent: 220 35% 12%;
-  --sidebar-accent-foreground: 210 20% 95%;
-  --sidebar-ring: 210 100% 55%;
+  --sidebar: 220 15% 97%;
+  --sidebar-foreground: 240 35% 14%;
+  --sidebar-border: 220 15% 88%;
+  --sidebar-primary: 220 60% 30%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 220 15% 92%;
+  --sidebar-accent-foreground: 240 35% 14%;
+  --sidebar-ring: 220 60% 30%;
 
-  --popover: 220 35% 12%;
-  --popover-foreground: 210 20% 95%;
-  --popover-border: 220 25% 22%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 35% 14%;
+  --popover-border: 220 15% 88%;
 
-  --primary: 210 100% 55%;
-  --primary-foreground: 210 20% 95%;
+  /* Primary: deep navy — trustworthy, corporate */
+  --primary: 220 60% 30%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 20% 18%;
-  --secondary-foreground: 210 20% 95%;
+  /* Secondary: light gray */
+  --secondary: 220 15% 92%;
+  --secondary-foreground: 240 35% 14%;
 
-  --muted: 220 20% 18%;
-  --muted-foreground: 210 15% 65%;
+  /* Muted: very light gray */
+  --muted: 220 15% 95%;
+  --muted-foreground: 220 12% 48%;
 
-  --accent: 210 100% 65%;
-  --accent-foreground: 210 20% 95%;
+  /* Accent: warm orange — urgency/CTAs */
+  --accent: 18 90% 50%;
+  --accent-foreground: 0 0% 100%;
 
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 210 20% 95%;
+  /* Destructive: professional red */
+  --destructive: 0 78% 48%;
+  --destructive-foreground: 0 0% 100%;
 
-  --input: 220 25% 22%;
-  --ring: 210 100% 55%;
-  --chart-1: 210 100% 55%;
-  --chart-2: 210 100% 65%;
-  --chart-3: 220 20% 18%;
-  --chart-4: 210 15% 65%;
-  --chart-5: 220 35% 12%;
+  --input: 220 15% 92%;
+  --ring: 220 60% 30%;
+
+  --chart-1: 220 60% 30%;
+  --chart-2: 18 90% 50%;
+  --chart-3: 220 15% 92%;
+  --chart-4: 220 12% 48%;
+  --chart-5: 220 15% 95%;
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
-  --radius: .5rem; 
-  --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00); 
-  --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00); 
-  --shadow-sm: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
-  --shadow: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 2px 4px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 4px 6px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 8px 10px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+
+  /* Smaller radius for a crisper, more corporate look */
+  --radius: .25rem;
+
+  /* Subtle, professional shadows for light mode */
+  --shadow-2xs: 0px 1px 2px 0px rgba(0,0,0,0.05);
+  --shadow-xs:  0px 1px 2px 0px rgba(0,0,0,0.06);
+  --shadow-sm:  0px 1px 3px 0px rgba(0,0,0,0.07), 0px 1px 2px -1px rgba(0,0,0,0.04);
+  --shadow:     0px 2px 4px 0px rgba(0,0,0,0.07), 0px 1px 2px -1px rgba(0,0,0,0.04);
+  --shadow-md:  0px 3px 6px -1px rgba(0,0,0,0.08), 0px 2px 4px -1px rgba(0,0,0,0.04);
+  --shadow-lg:  0px 6px 10px -2px rgba(0,0,0,0.08), 0px 3px 6px -2px rgba(0,0,0,0.04);
+  --shadow-xl:  0px 10px 16px -3px rgba(0,0,0,0.08), 0px 4px 8px -3px rgba(0,0,0,0.04);
+  --shadow-2xl: 0px 20px 28px -6px rgba(0,0,0,0.10);
+
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -170,26 +182,6 @@
   }
 }
 
-/**
- * Using the elevate system.
- * Automatic contrast adjustment.
- *
- * <element className="hover-elevate" />
- * <element className="active-elevate-2" />
- *
- * // Using the tailwind utility when a data attribute is "on"
- * <element className="toggle-elevate data-[state=on]:toggle-elevated" />
- * // Or manually controlling the toggle state
- * <element className="toggle-elevate toggle-elevated" />
- *
- * Elevation systems have to handle many states.
- * - not-hovered, vs. hovered vs. active  (three mutually exclusive states)
- * - toggled or not
- * - focused or not (this is not handled with these utilities)
- *
- * Even without handling focused or not, this is six possible combinations that
- * need to be distinguished from eachother visually.
- */
 @layer utilities {
 
   /* Hide ugly search cancel button in Chrome until we can style it properly */
@@ -204,42 +196,27 @@
     pointer-events: none;
   }
 
-  /* .no-default-hover-elevate/no-default-active-elevate is an escape hatch so consumers of
-   * buttons/badges can remove the automatic brightness adjustment on interactions
-   * and program their own. */
   .no-default-hover-elevate {}
-
   .no-default-active-elevate {}
 
-
-  /**
-   * Toggleable backgrounds go behind the content. Hoverable/active goes on top.
-   * This way they can stack/compound. Both will overlap the parent's borders!
-   * So borders will be automatically adjusted both on toggle, and hover/active,
-   * and they will be compounded.
-   */
   .toggle-elevate::before,
   .toggle-elevate-2::before {
     content: "";
     pointer-events: none;
     position: absolute;
     inset: 0px;
-    /*border-radius: inherit;   match rounded corners */
     border-radius: inherit;
     z-index: -1;
-    /* sits behind content but above backdrop */
   }
 
   .toggle-elevate.toggle-elevated::before {
     background-color: var(--elevate-2);
   }
 
-  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
   .border.toggle-elevate::before {
     inset: -1px;
   }
 
-  /* Does not work on elements with overflow:hidden! */
   .hover-elevate:not(.no-default-hover-elevate),
   .active-elevate:not(.no-default-active-elevate),
   .hover-elevate-2:not(.no-default-hover-elevate),
@@ -256,10 +233,8 @@
     pointer-events: none;
     position: absolute;
     inset: 0px;
-    /*border-radius: inherit;   match rounded corners */
     border-radius: inherit;
     z-index: 999;
-    /* sits in front of content */
   }
 
   /* Global container responsive padding */
@@ -287,7 +262,6 @@
     background-color: var(--elevate-2);
   }
 
-  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
   .border.active-elevate:not(.no-active-interaction-elevate)::after,
   .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
