@@ -407,7 +407,7 @@ export default function Home() {
               className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors phone-cta"
               onClick={() => trackPhoneClick("final_cta")}
             >
-              <a href={`tel:${TEL_PHONE}`} id="final-cta-call-btn" data-event="phone_click">
+              <a href={`tel:${TEL_PHONE}`} id="final-cta-call-btn" data-testid="button-final-cta-call" data-event="phone_click">
                 <Phone className="mr-2 h-5 w-5" />
                 Call {DISPLAY_PHONE}
               </a>
