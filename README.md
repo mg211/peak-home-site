@@ -38,7 +38,7 @@ Full details: [tracking spec §4–§5](docs/tracking-spec.md).
 |---|---|---|---|---|
 | 0 | Baseline | ✅ Done | What do we have? | [spec v1.0](docs/tracking-spec.md) |
 | 1 | Measurement plan | ✅ Done | What counts as success? | [measurement-plan.md](docs/measurement-plan.md) |
-| 2 | GTM + GA4 | ✅ Done* | Are we recording what visitors do, once each? | [module-2-gtm-ga4.md](docs/module-2-gtm-ga4.md) |
+| 2 | GTM + GA4 | ✅ Done | Are we recording what visitors do, once each? | [module-2-gtm-ga4.md](docs/module-2-gtm-ga4.md) |
 | 3 | Attribution | Planned | Which source gets credit? | [#1](https://github.com/mg211/peak-home-tracking/issues/1) |
 | 4 | Server-side GTM | Planned | Can we trust the data when browsers block tracking? | [#3](https://github.com/mg211/peak-home-tracking/issues/3) |
 | 5 | Ad-platform conversions | Planned | Are Google Ads and Meta learning from real leads? | [#4](https://github.com/mg211/peak-home-tracking/issues/4) |
@@ -47,7 +47,7 @@ Full details: [tracking spec §4–§5](docs/tracking-spec.md).
 | 8 | Reporting | Planned | What's the cost per booked job, by source? | [#8](https://github.com/mg211/peak-home-tracking/issues/8) |
 | 9 | Case study | Planned | What changed, and what was it worth? | — |
 
-\* Container export to `docs/gtm/` still open: [#2](https://github.com/mg211/peak-home-tracking/issues/2).
+The current GTM container is version-controlled in [`docs/gtm/web-container-v1.json`](docs/gtm/web-container-v1.json).
 
 Known limitations are tracked as [issues labeled `tracking-gap`](https://github.com/mg211/peak-home-tracking/issues?q=label%3Atracking-gap).
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Module** | 2 of 9 |
-| **Status** | Complete (container export pending, see Step 7) |
+| **Status** | Complete |
 | **Owner** | Maurice Gibson ([@mg211](https://github.com/mg211)) |
 | **Started** | 2026-12-02 |
 | **Completed** | 2026-12-02 · GTM version "Module 2 – GA4 base events" published |
@@ -118,7 +118,7 @@ Also check that the built-in variable **Page URL** is enabled (**Variables → C
 ## Step 7 — Document it (15 min)
 
 1. GTM → **Admin → Export Container** → choose the published version → download the JSON.
-2. Add it to the repo as `docs/gtm/web-container-v1.json`. This closes limitation **L-02**.
+2. Add it to the repo as `docs/gtm/web-container-v1.json`. This closes limitation **L-02**. ✅ Done: [`gtm/web-container-v1.json`](gtm/web-container-v1.json) (workspace export matching the published version: 4 tags, 3 triggers, 6 variables).
 3. Fill in the results table above and change this doc's status to **Complete**.
 4. Add a row to the change log in `tracking-spec.md` (version 1.2).
 5. Write the memo below.
@@ -133,4 +133,4 @@ Also check that the built-in variable **Page URL** is enabled (**Variables → C
 
 **What I learned:** On a single-page app, page views can be counted three ways at once (the Google tag on load, GA4's browser-history detection, and the site's own event), so pick one source and switch the others off. Conversions should fire from a confirmed save, not from a form-submit click. Inherited containers hide double-counting; check every trigger, not just the tag names. Tag Assistant labels may not match event names.
 
-**What's still missing:** cross-visit attribution (Module 3), browser-blocking losses (Module 4), ad-platform conversions (Module 5), and the container export in `docs/gtm/` (Step 7).
+**What's still missing:** cross-visit attribution (Module 3), browser-blocking losses (Module 4), ad-platform conversions (Module 5).

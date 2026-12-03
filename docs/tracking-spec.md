@@ -5,7 +5,7 @@
 | **Status** | Living document: describes the system as it is today |
 | **Owner** | Maurice Gibson ([@mg211](https://github.com/mg211)) |
 | **Last updated** | 2026-12-02 |
-| **Spec version** | 1.2 |
+| **Spec version** | 1.3 |
 | **Code covered** | `artifacts/hvac-website` (site), `artifacts/api-server` (API), `lib/db` (database schema) |
 
 > **Reviewers:** if the code and this spec disagree, the code is the truth and the spec has a bug. Please flag it (see §8).
@@ -101,7 +101,7 @@ The `users` and `sessions` tables exist only for the admin login. They are not m
 | ID | Limitation | Addressed in |
 |---|---|---|
 | L-01 | Attribution lasts one tab session; no cross-session first/last touch | Module 3 |
-| L-02 | GTM container configuration isn't stored in the repo | Module 2 (export to `docs/gtm/`) |
+| ~~L-02~~ | ~~GTM container configuration isn't stored in the repo~~ | ✅ Closed in 1.3: [`gtm/web-container-v1.json`](gtm/web-container-v1.json) |
 | L-03 | Browser-only tracking; ad blockers and Safari limits lose events | Module 4 (server-side GTM) |
 | L-04 | No ad-platform conversions (Google Ads, Meta) | Module 5 |
 | L-05 | No consent banner or consent mode | Module 6 |
@@ -121,6 +121,7 @@ The `users` and `sessions` tables exist only for the admin login. They are not m
 | 2026-12-02 | 1.0 | **Module 0, Baseline.** Site simplified to 4 public pages plus a private leads page. Removed the audit platform, demo dashboards, seed data, Twilio, all platform forwarders, Notion, the sessions table and localStorage visitor tracking. Fixed G-02 (thank-you double counting) and G-03 (counting leads that failed to save). Phone clicks are no longer stored as leads (G-06). Fake reviews and badges removed; demo banner and `noindex` added. Only GTM loads on the site. |
 | 2026-12-02 | 1.1 | **Module 1, Measurement plan.** Added [`measurement-plan.md`](measurement-plan.md): business objective, KPIs and practice targets, conversion definitions and counting rules, funnel, reporting dimensions, UTM naming rules, data owners and reporting cadence. No code changes. |
 | 2026-12-02 | 1.2 | **Module 2, GTM + GA4.** Rebuilt container GTM-W7FQJSCX: 4 tags (Google tag with `send_page_view = false` on Initialization; GA4 events `page_view`, `phone_click`, `generate_lead`), 3 custom-event triggers, 6 data layer variables. Removed a duplicate phone-click tag (double counting), form-submit and emergency tags, and unused variables. GA4 page views on browser-history change turned off. 7-row Preview test passed on the published site; published as "Module 2 – GA4 base events". See [`module-2-gtm-ga4.md`](module-2-gtm-ga4.md). L-02 stays open until the container export is added to `docs/gtm/`. |
+| 2026-12-02 | 1.3 | Added the GTM container export [`gtm/web-container-v1.json`](gtm/web-container-v1.json) (4 tags, 3 triggers, 6 variables). Closes L-02 (issue #2). Re-export after every published container change. |
 
 ## 9. How to review and give feedback
 
