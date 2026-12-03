@@ -1,425 +1,46 @@
-import { motion } from "framer-motion";
 import { Link } from "wouter";
-import { Shield, Clock, Award, Star, CreditCard, Thermometer, Zap, CheckCircle2, ChevronRight, Phone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { trackPhoneClick, trackFinancingClick } from "@/tracking/events";
-import PageMeta from "@/components/PageMeta";
-import { DISPLAY_PHONE, TEL_PHONE } from "@/lib/phone";
-
-const localBusinessSchema = {
-  "@context": "https://schema.org",
-  "@type": "HomeAndConstructionBusiness",
-  "name": "Peak Home Services",
-  "url": "https://www.peakhomeservices.com",
-  "telephone": TEL_PHONE,
-  "email": "info@peakhomeservices.com",
-  "description": "Metro Atlanta's 24/7 HVAC repair, AC installation, heating, and licensed electrical services. Fast dispatch, flat-rate pricing, licensed & insured.",
-  "foundingDate": "2008",
-  "areaServed": {
-    "@type": "GeoCircle",
-    "geoMidpoint": { "@type": "GeoCoordinates", "latitude": 33.7490, "longitude": -84.3880 },
-    "geoRadius": "50000"
-  },
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "456 Commerce Drive Suite 200",
-    "addressLocality": "Atlanta",
-    "addressRegion": "GA",
-    "postalCode": "30301",
-    "addressCountry": "US"
-  },
-  "openingHoursSpecification": [
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "07:00", "closes": "19:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "08:00", "closes": "17:00" }
-  ],
-  "sameAs": [],
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.9",
-    "reviewCount": "1200",
-    "bestRating": "5",
-    "worstRating": "1"
-  },
-  "hasOfferCatalog": {
-    "@type": "OfferCatalog",
-    "name": "HVAC & Electrical Services",
-    "itemListElement": [
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AC Repair" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AC Installation" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Heating System Repair" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Electrical Panel Upgrade" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "EV Charger Installation" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Emergency HVAC Service" } }
-    ]
-  }
-};
-
-/**
- * Home Page
- *
- * ─── GTM PHONE TRACKING POINTS ────────────────────────────────────────────
- * Every phone CTA has:
- *   - class="phone-cta"        → GTM Click Class trigger
- *   - data-event="phone_click" → GTM Custom Event trigger
- *   - Unique id attribute      → GTM Click ID trigger
- *
- * Phone number: (800) 555-0147 | tel:+18005550147
- * ──────────────────────────────────────────────────────────────────────────
- */
+import PhoneLink from "@/components/PhoneLink";
+import { usePageMeta } from "@/components/PageMeta";
 
 export default function Home() {
+  usePageMeta("Peak Home Services | HVAC & Electrical in Metro Atlanta (Demo)",
+    "Heating, cooling and electrical help for Metro Atlanta homes. Fictional demo business.");
   return (
-    <div className="w-full">
-      <PageMeta
-        title="Peak Home Services | Metro Atlanta's #1 HVAC Team | (800) 555-0147"
-        description="Metro Atlanta's #1 rated HVAC & electrical company. 24/7 emergency service, same-day AC repair, panel upgrades & more. Licensed & insured. Fast dispatch. Call (800) 555-0147."
-        canonical="/"
-        schema={localBusinessSchema}
-      />
-
-      {/* Hero Section */}
-      <section className="relative py-16 md:py-28 flex items-center overflow-hidden bg-muted border-b border-border">
-        <div className="absolute inset-0 z-0">
-          <img src="/images/hero-bg.png" alt="HVAC Technician" className="w-full h-full object-cover opacity-20" />
-          <div className="absolute inset-0 bg-muted/80" />
-        </div>
-
-        <div className="container mx-auto relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-            >
-              <h1 className="font-sans font-extrabold text-4xl md:text-6xl text-foreground tracking-tight leading-tight">
-                Metro Atlanta's #1<br />
-                <span className="text-primary">HVAC & Electrical</span><br />
-                Experts
-              </h1>
-              <p className="mt-6 text-lg md:text-xl text-muted-foreground font-medium max-w-2xl mx-auto">
-                Licensed. Insured. Available 24/7 for Emergencies.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-              className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
-            >
-              {/* GTM: id="hero-call-btn" | class="phone-cta" | data-event="phone_click" */}
-              <Button
-                asChild
-                size="lg"
-                className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors phone-cta"
-                onClick={() => trackPhoneClick("hero_cta")}
-              >
-                <a href={`tel:${TEL_PHONE}`} id="hero-call-btn" data-testid="button-hero-call" data-event="phone_click">
-                  <Phone className="mr-2 h-5 w-5" />
-                  Call {DISPLAY_PHONE}
-                </a>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-primary text-primary hover:bg-primary/5 transition-colors">
-                <Link href="/contact" data-testid="button-hero-estimate">
-                  Request Free Estimate
-                </Link>
-              </Button>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, delay: 0.3 }}
-              className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm font-medium text-foreground/80"
-            >
-              <div className="flex items-center gap-1">
-                <Star className="h-4 w-4 text-[#ca8a04] fill-[#ca8a04]" />
-                <span>4.9/5 Google (1,200+ reviews)</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Award className="h-4 w-4 text-primary" />
-                <span>NATE Certified</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Shield className="h-4 w-4 text-primary" />
-                <span>Licensed & Insured</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <CheckCircle2 className="h-4 w-4 text-primary" />
-                <span>BBB A+</span>
-              </div>
-            </motion.div>
+    <>
+      <section className="hero">
+        <div className="wrap">
+          <p className="kicker">Heating · Cooling · Electrical</p>
+          <h1>Comfortable rooms. Steady power.</h1>
+          <p className="lead">Peak Home Services fixes air conditioners, furnaces and home wiring across Metro Atlanta. Tell us what's going on and we'll get back to you.</p>
+          <div className="btn-row">
+            <Link href="/contact" className="btn" id="home-estimate-btn">Request a free estimate</Link>
+            <PhoneLink id="home-hero-call" location="home_hero" className="btn ghost">Call (800) 555-0147</PhoneLink>
           </div>
         </div>
       </section>
-
-      {/* Trust Badges Row */}
-      <section className="bg-primary text-primary-foreground py-8">
-        <div className="container mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 text-center px-4 md:px-0">
-            <div className="flex flex-col items-center justify-center gap-2 px-2">
-              <Clock className="h-7 w-7 opacity-90" />
-              <span className="text-sm font-semibold">24/7 Emergency<br/>Service</span>
-            </div>
-            <div className="flex flex-col items-center justify-center gap-2 px-2">
-              <Award className="h-7 w-7 opacity-90" />
-              <span className="text-sm font-semibold">100% Satisfaction<br/>Guarantee</span>
-            </div>
-            <div className="flex flex-col items-center justify-center gap-2 px-2">
-              <Shield className="h-7 w-7 opacity-90" />
-              <span className="text-sm font-semibold">Licensed &<br/>Insured</span>
-            </div>
-            <div className="flex flex-col items-center justify-center gap-2 px-2">
-              <Star className="h-7 w-7 opacity-90" />
-              <span className="text-sm font-semibold">Free<br/>Estimates</span>
-            </div>
-            <div className="flex flex-col items-center justify-center gap-2 px-2 col-span-2 sm:col-span-1">
-              <CreditCard className="h-7 w-7 opacity-90" />
-              <span className="text-sm font-semibold">Financing<br/>Available</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Services Grid */}
-      <section className="py-20 container mx-auto px-4">
-        <div className="text-center mb-12">
-          <h2 className="font-sans font-extrabold text-3xl md:text-4xl text-foreground tracking-tight">Our Services</h2>
-          <div className="h-1 w-16 bg-primary mx-auto mt-4" />
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* HVAC Card */}
+      <section className="block">
+        <div className="wrap split">
           <div>
-            <Card className="h-full bg-card border-border overflow-hidden group hover:shadow-md transition-shadow">
-              <div className="h-1.5 w-full bg-primary" />
-              <CardHeader>
-                <div className="bg-primary/10 w-14 h-14 rounded flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                  <Thermometer className="h-7 w-7 text-primary" />
-                </div>
-                <CardTitle className="font-sans font-bold text-2xl text-foreground">HVAC Services</CardTitle>
-                <CardDescription className="text-base">Comprehensive heating and cooling solutions for ultimate comfort.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-6">
-                <ul className="space-y-3">
-                  {["AC Repair & Installation", "Heating Systems", "Air Quality & Purification", "Preventive Maintenance", "Ductwork & Insulation", "Smart Thermostat Installation"].map((item, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
-                      <span className="text-muted-foreground">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild className="w-full mt-auto group/btn bg-primary hover:bg-primary/90" data-event="service_click">
-                  <Link href="/hvac" data-testid="button-home-hvac-learn">
-                    Explore HVAC Services <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+            <h2>HVAC</h2>
+            <p>AC and heat pump repair, furnace tune-ups, and new system installs.</p>
           </div>
-
-          {/* Electrical Card */}
           <div>
-            <Card className="h-full bg-card border-border overflow-hidden group hover:shadow-md transition-shadow">
-              <div className="h-1.5 w-full bg-accent" />
-              <CardHeader>
-                <div className="bg-accent/10 w-14 h-14 rounded flex items-center justify-center mb-4 group-hover:bg-accent/20 transition-colors">
-                  <Zap className="h-7 w-7 text-accent" />
-                </div>
-                <CardTitle className="font-sans font-bold text-2xl text-foreground">Electrical Services</CardTitle>
-                <CardDescription className="text-base">Safe, code-compliant electrical work for your peace of mind.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-6">
-                <ul className="space-y-3">
-                  {["Panel Upgrades", "Whole-Home Rewiring", "EV Charger Installation", "Generator Installation", "Outlet & Switch Repair", "Surge Protection"].map((item, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <CheckCircle2 className="h-5 w-5 text-accent shrink-0" />
-                      <span className="text-muted-foreground">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild className="w-full mt-auto bg-accent hover:bg-accent/90 text-accent-foreground group/btn" data-event="service_click">
-                  <Link href="/electrical" data-testid="button-home-electrical-learn">
-                    Explore Electrical Services <ChevronRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+            <h2>Electrical</h2>
+            <p>Panel upgrades, new outlets and circuits, lighting, and EV chargers.</p>
           </div>
+        </div>
+        <div className="wrap"><Link href="/services">See all services</Link></div>
+      </section>
+      <section className="block">
+        <div className="wrap">
+          <h2>How it works</h2>
+          <ol className="list">
+            <li>Send a request or give us a call.</li>
+            <li>We follow up to schedule a visit.</li>
+            <li>A technician explains the fix and the price before starting.</li>
+          </ol>
         </div>
       </section>
-
-      {/* Financing Banner — flat navy, no animation */}
-      <section className="bg-primary text-primary-foreground py-16">
-        <div className="container text-center max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-primary-foreground/10 px-4 py-2 rounded text-sm font-bold mb-8 border border-primary-foreground/20">
-            <Star className="h-4 w-4 text-accent" />
-            0% APR Available — Up to 18 Months*
-          </div>
-          <h2 className="font-sans font-extrabold text-3xl md:text-5xl tracking-tight mb-6">Don't Let Cost Stop Comfort</h2>
-          <p className="text-lg md:text-xl font-medium mb-10 text-primary-foreground/90">
-            We offer flexible financing options to fit any budget. Apply in minutes.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {/* GTM: data-event="financing_click" for GTM Custom Event trigger */}
-            <Button asChild size="lg" className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-background text-foreground hover:bg-background/90 transition-colors" data-event="financing_click" onClick={() => trackFinancingClick("home_banner_explore")}>
-              <Link href="/financing" data-testid="button-home-finance-explore">
-                Explore Financing
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10" data-event="financing_click" onClick={() => trackFinancingClick("home_banner_apply")}>
-              <Link href="/financing" data-testid="button-home-finance-apply">
-                Apply Now
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-20 container mx-auto px-4">
-        <div className="text-center mb-12">
-          <h2 className="font-sans font-extrabold text-3xl md:text-4xl text-foreground tracking-tight">What Metro Atlanta Homeowners Say</h2>
-          <div className="h-1 w-16 bg-primary mx-auto mt-4" />
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            { name: "Marcus T.", location: "Alpharetta", text: "AC went out Friday night. Peak Home Services had someone here by 10pm and we were cool by midnight. Incredible service.", initials: "MT" },
-            { name: "Jennifer L.", location: "Roswell", text: "They upgraded our entire panel, installed a whole-home generator, and were cleaner than any contractor we've ever had. Worth every penny.", initials: "JL" },
-            { name: "David K.", location: "Marietta", text: "Fair pricing, no surprises, showed up on time. First time I've used an HVAC company and not felt ripped off. They're our company for life.", initials: "DK" }
-          ].map((review, i) => (
-            <div key={i}>
-              <Card className="h-full bg-card border-border hover:shadow-md transition-shadow">
-                <CardContent className="p-6 flex flex-col h-full">
-                  <div className="flex gap-1 mb-4">
-                    {[...Array(5)].map((_, j) => <Star key={j} className="h-4 w-4 fill-[#ca8a04] text-[#ca8a04]" />)}
-                  </div>
-                  <p className="text-foreground/80 flex-1 italic">"{review.text}"</p>
-                  <div className="mt-6 flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm border border-primary/20">
-                      {review.initials}
-                    </div>
-                    <div>
-                      <p className="font-bold text-sm text-foreground">{review.name}</p>
-                      <p className="text-xs text-muted-foreground">{review.location}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-10 text-center">
-          <div className="inline-flex items-center gap-2 px-6 py-3 rounded bg-card border border-border">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" className="h-5 w-5" loading="lazy" />
-            <span className="font-bold text-foreground">4.9</span>
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, j) => <Star key={j} className="h-4 w-4 fill-[#ca8a04] text-[#ca8a04]" />)}
-            </div>
-            <span className="text-muted-foreground text-sm font-medium">1,200+ Reviews</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Service Area Map Section */}
-      <section className="py-20 bg-muted border-y border-border">
-        <div className="container mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="font-sans font-extrabold text-3xl md:text-4xl text-foreground tracking-tight">Serving All of Metro Atlanta</h2>
-            <div className="h-1 w-16 bg-primary mx-auto mt-4 mb-6" />
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              From Alpharetta to Peachtree City, we cover the entire greater Atlanta area — same-day and emergency service available.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="relative rounded overflow-hidden border border-border shadow-md aspect-[4/3]">
-              <img
-                src="/images/service-map.png"
-                alt="Metro Atlanta service area map"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <div className="bg-background border border-border rounded p-4">
-                  <p className="font-sans font-bold text-base text-foreground">Metro Atlanta Coverage</p>
-                  <p className="text-sm text-muted-foreground mt-1">30+ cities across the greater Atlanta area</p>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="font-sans font-bold text-xl text-foreground mb-6 text-center md:text-left">Cities We Serve</h3>
-              <div className="flex flex-wrap gap-2" data-testid="service-area-cities">
-                {[
-                  "Alpharetta", "Roswell", "Marietta", "Sandy Springs",
-                  "Duluth", "Cumming", "Norcross", "Lawrenceville",
-                  "Suwanee", "Johns Creek", "Kennesaw", "Acworth",
-                  "Decatur", "Smyrna", "Chamblee", "Peachtree City",
-                  "Woodstock", "Canton", "Buford", "Gainesville"
-                ].map((city) => (
-                  <span
-                    key={city}
-                    className="px-3 py-1.5 bg-background border border-border rounded text-sm font-medium text-foreground/80 hover:border-primary hover:text-primary transition-colors"
-                  >
-                    {city}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-8 p-5 bg-background border border-primary/30 rounded">
-                <p className="text-sm font-medium text-foreground/80">
-                  <span className="text-primary font-bold">Don't see your city?</span> We likely still service your area. Call us at{" "}
-                  {/* GTM: id="service-area-call-btn" | class="phone-cta" | data-event="phone_click" */}
-                  <a
-                    href={`tel:${TEL_PHONE}`}
-                    id="service-area-call-btn"
-                    className="phone-cta text-primary font-bold hover:underline"
-                    data-testid="link-service-area-call"
-                    data-event="phone_click"
-                    onClick={() => trackPhoneClick("service_area")}
-                  >
-                    {DISPLAY_PHONE}
-                  </a>{" "}
-                  to confirm coverage.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="py-20 bg-muted border-b border-border">
-        <div className="container text-center max-w-3xl mx-auto">
-          <h2 className="font-sans font-extrabold text-3xl md:text-5xl text-foreground tracking-tight mb-6">Ready to Get Started?<br/>We're Ready Too.</h2>
-          <p className="text-lg md:text-xl text-muted-foreground font-medium mb-10">
-            Same-day appointments available. Emergency service 24/7.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {/* GTM: id="final-cta-call-btn" | class="phone-cta" | data-event="phone_click" */}
-            <Button
-              asChild
-              size="lg"
-              className="w-full sm:w-auto h-14 px-8 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors phone-cta"
-              onClick={() => trackPhoneClick("final_cta")}
-            >
-              <a href={`tel:${TEL_PHONE}`} id="final-cta-call-btn" data-testid="button-final-cta-call" data-event="phone_click">
-                <Phone className="mr-2 h-5 w-5" />
-                Call {DISPLAY_PHONE}
-              </a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-primary text-primary hover:bg-primary/5 transition-colors">
-              <Link href="/contact" data-testid="button-final-cta-estimate">
-                Get Free Estimate
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

@@ -5,8 +5,8 @@
  * WHAT IS GOOGLE TAG MANAGER?
  * Google Tag Manager is a tag management system that lets you add and update
  * marketing tags (snippets of code) on your website without editing code.
- * It acts as a container that holds all your tracking tags (GA4, Meta Pixel,
- * LinkedIn, CallRail, etc.) and fires them based on rules called "triggers."
+ * It acts as a container that holds analytics tags and fires them based
+ * on rules called "triggers."
  *
  * HOW GTM ARCHITECTURE WORKS:
  * 1. The GTM container snippet is added to <head> and <body> of index.html.
@@ -21,9 +21,8 @@
  * Each item pushed is an object with at minimum an `event` key.
  * Example: window.dataLayer.push({ event: 'phone_click', phone_number: '...' })
  *
- * IMPORTANT: The GTM container ID (GTM-XXXXXXX) must be replaced with your
- * real container ID from tagmanager.google.com. The snippet in index.html is
- * a placeholder — the site works without it, but tags will not fire.
+ * The site's GTM container ID is GTM-W7FQJSCX.
+ * The head and body snippets in index.html load this container.
  */
 
 /**

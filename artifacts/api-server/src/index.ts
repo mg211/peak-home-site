@@ -1,7 +1,5 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { startAuditWorker } from "./audit/worker";
-import { seedDemoTrail } from "./scripts/seed-demo-trail";
 
 const rawPort = process.env["PORT"];
 
@@ -24,8 +22,4 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  startAuditWorker();
-  seedDemoTrail().catch((err) => {
-    logger.warn({ err }, "Demo trail seed failed (non-fatal)");
-  });
 });

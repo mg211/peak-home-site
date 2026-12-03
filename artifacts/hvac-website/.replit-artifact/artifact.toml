@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Rapid Response HVAC & Electrical"
+title = "Peak Home Services — Tracking Practice"
 version = "1.0.0"
 id = "artifacts/hvac-website"
 router = "path"
@@ -11,14 +11,14 @@ version = "1.0.0"
 
 [[services]]
 name = "web"
-paths = [ "/" ]
+paths = ["/"]
 localPort = 26238
 
 [services.development]
 run = "pnpm --filter @workspace/hvac-website run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/hvac-website", "run", "build" ]
+build = ["pnpm", "--filter", "@workspace/hvac-website", "run", "build"]
 publicDir = "artifacts/hvac-website/dist/public"
 serve = "static"
 

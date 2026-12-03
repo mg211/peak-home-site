@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import type { AuthUser } from "@workspace/api-client-react";
-
-export type { AuthUser };
+export interface AuthUser {
+  id: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+}
 
 interface ViteImportMeta {
   env?: { BASE_URL?: string };
@@ -47,8 +51,9 @@ export function useAuth(): AuthState {
 
   const login = useCallback(() => {
     const meta = import.meta as ImportMeta & ViteImportMeta;
-    const base = (meta.env?.BASE_URL ?? "/").replace(/\/+$/, "") || "/";
-    window.location.href = `/api/login?returnTo=${encodeURIComponent(base)}`;
+    const base = meta.env?.BASE_URL ?? "/";
+    const returnTo = window.location.pathname.startsWith(base) ? window.location.pathname : base;
+    window.location.href = `/api/login?returnTo=${encodeURIComponent(returnTo)}`;
   }, []);
 
   const logout = useCallback(() => {

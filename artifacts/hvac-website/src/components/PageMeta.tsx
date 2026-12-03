@@ -1,35 +1,9 @@
-import { Helmet } from "react-helmet-async";
+import { useEffect } from "react";
 
-interface PageMetaProps {
-  title: string;
-  description: string;
-  canonical?: string;
-  schema?: object;
-  noindex?: boolean;
-}
-
-const BASE_URL = "https://www.peakhomeservices.com";
-
-export default function PageMeta({ title, description, canonical, schema, noindex }: PageMetaProps) {
-  const canonicalUrl = canonical ? `${BASE_URL}${canonical}` : undefined;
-
-  return (
-    <Helmet>
-      <title>{title}</title>
-      <meta name="description" content={description} />
-      {noindex && <meta name="robots" content="noindex, nofollow" />}
-      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-      <meta property="og:title" content={title} />
-      <meta property="og:description" content={description} />
-      <meta property="og:type" content="website" />
-      {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-      <meta property="og:site_name" content="Peak Home Services" />
-      <meta name="twitter:card" content="summary" />
-      <meta name="twitter:title" content={title} />
-      <meta name="twitter:description" content={description} />
-      {schema && (
-        <script type="application/ld+json">{JSON.stringify(schema)}</script>
-      )}
-    </Helmet>
-  );
+// Sets the browser tab title and meta description for a page.
+export function usePageMeta(title: string, description = "") {
+  useEffect(() => {
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", description);
+  }, [title, description]);
 }

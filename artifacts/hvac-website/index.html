@@ -2,22 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <title>Peak Home Services | HVAC &amp; Electrical</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Peak Home Services | HVAC &amp; Electrical (Demo)</title>
+    <meta name="description" content="Demo site for a fictional Metro Atlanta HVAC and electrical company, built to practice marketing tracking." />
+    <meta name="robots" content="noindex, nofollow" />
 
-    <!-- =====================================================================
-         GOOGLE TAG MANAGER (GTM) — HEAD SNIPPET
-         =====================================================================
-         WHAT IS THIS?
-         This is the GTM container snippet. It loads the GTM JavaScript library
-         and initializes the dataLayer. Place it as high in <head> as possible
-         so tags fire before the page fully loads.
-
-         WHAT DOES IT DO?
-         - Creates window.dataLayer = [] (the event bus between your site and GTM)
-         - Loads the GTM script asynchronously (non-blocking)
-         - Enables GTM to fire GA4, Meta Pixel, CallRail, and other tags
-    ===================================================================== -->
+    <!-- Google Tag Manager: the only tracking code on the site -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -25,120 +15,15 @@
     })(window,document,'script','dataLayer','GTM-W7FQJSCX');</script>
     <!-- End Google Tag Manager -->
 
-    <!-- =====================================================================
-         GA4 — configured via GTM (GTM-W7FQJSCX fires the GA4 Config tag)
-         The gtag snippet below is kept as a fallback initializer so that
-         gtag() calls made before GTM loads still route to the correct property.
-         GTM's GA4 Configuration tag is set to G-VNRY5YTW3W and handles all
-         event forwarding — do NOT add a second standalone gtag config here
-         or GA4 will double-count page_view and other auto-collected events.
-    ===================================================================== -->
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-VNRY5YTW3W', { send_page_view: false });
-    </script>
-    <!-- End GA4 initializer -->
-
-    <!-- =====================================================================
-         META PIXEL (Facebook / Instagram Ads)
-         =====================================================================
-         WHAT IS META PIXEL?
-         The Meta Pixel is a snippet from Meta (Facebook) that tracks website
-         visitors for Facebook and Instagram ad targeting and attribution.
-         It enables:
-           - Conversion tracking (which ads generated leads/calls)
-           - Custom audiences (retarget people who visited /hvac but didn't convert)
-           - Lookalike audiences (find people similar to your best customers)
-
-         HOW TO ACTIVATE:
-         1. Go to Meta Business Manager → Events Manager → Pixels
-         2. Create a pixel → copy your Pixel ID (a ~15 digit number)
-         3. Replace YOUR_PIXEL_ID below.
-
-         META CONVERSIONS API (CAPI):
-         For server-side Meta tracking (bypasses ad blockers), the backend's
-         POST /api/track-lead endpoint is the right place to add CAPI calls.
-         See: https://developers.facebook.com/docs/marketing-api/conversions-api
-    =====================================================================
-    <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', 'YOUR_PIXEL_ID');
-    fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=YOUR_PIXEL_ID&ev=PageView&noscript=1"
-    /></noscript>
-    REPLACE YOUR_PIXEL_ID with your Meta Pixel ID, then uncomment.
-    ===================================================================== -->
-
-    <!-- =====================================================================
-         CALLRAIL CALL TRACKING
-         =====================================================================
-         WHAT IS CALLRAIL?
-         CallRail is a call tracking platform used by home service companies.
-         It dynamically replaces your phone number on the website with unique
-         tracking numbers based on the visitor's source (Google Ads, organic, etc.).
-
-         For example: a visitor from Google Ads sees (800) 555-0147,
-         but a visitor from Facebook sees a different tracking number. CallRail
-         routes both to your real phone, and tells you which campaign drove each call.
-
-         This is how contractors attribute phone leads to specific ad campaigns
-         without relying on form submissions alone.
-
-         HOW TO ACTIVATE:
-         1. Create a CallRail account at callrail.com
-         2. Copy your tracking snippet from CallRail → Settings → Tracking Code
-         3. Replace the placeholder below.
-
-         ADVANCED: CallRail + GTM
-         You can load CallRail via GTM instead of hardcoding it here. This lets
-         you enable/disable call tracking without a code deployment.
-    =====================================================================
-    <script type="text/javascript">
-    (function() {
-      // Replace ca-pub-XXXXXXXXXXXXXXXX with your CallRail account code
-      var ca = document.createElement('script');
-      ca.type = 'text/javascript';
-      ca.async = true;
-      ca.src = 'https://cdn.callrail.com/companies/CALLRAIL_ACCOUNT_CODE/TRACKING_SNIPPET.js';
-      var s = document.getElementsByTagName('script')[0];
-      s.parentNode.insertBefore(ca, s);
-    })();
-    </script>
-    REPLACE CALLRAIL_ACCOUNT_CODE with your CallRail code, then uncomment.
-    ===================================================================== -->
-    <meta name="description" content="Metro Atlanta's trusted HVAC &amp; electrical experts. 24/7 emergency service, licensed &amp; insured, 4.9★ Google rating. Serving Alpharetta, Roswell, Marietta, Sandy Springs &amp; all of Metro Atlanta. Call (800) 555-0147." />
-    <meta name="keywords" content="HVAC Atlanta, AC repair Atlanta, electrician Atlanta, emergency HVAC, electrical panel upgrade, air conditioning repair Alpharetta, heating repair Roswell, Peak Home Services HVAC" />
-    <meta name="robots" content="index, follow" />
-    <meta property="og:title" content="Peak Home Services | Metro Atlanta's #1 HVAC &amp; Electrical Team" />
-    <meta property="og:description" content="24/7 emergency HVAC and electrical service for Metro Atlanta homeowners. Licensed, insured, and rated 4.9★ on Google. Same-day appointments available. Call (800) 555-0147." />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="en_US" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Peak Home Services | Metro Atlanta" />
-    <meta name="twitter:description" content="24/7 emergency HVAC and electrical service for Metro Atlanta homeowners. Licensed, insured, 4.9★ Google. Call (800) 555-0147." />
-    <meta name="geo.region" content="US-GA" />
-    <meta name="geo.placename" content="Atlanta, Georgia" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W7FQJSCX"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
 
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
