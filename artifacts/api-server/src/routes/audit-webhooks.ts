@@ -236,7 +236,7 @@ router.get(
   "/audit/track/open/:outreachId.gif",
   async (req: Request, res: Response) => {
     const id = req.params["outreachId"];
-    if (id) {
+    if (typeof id === "string" && id) {
       try {
         const row = await markOutreachOpenedById(id);
         if (row) await bumpPipelineIfBehind(row.business_id, "contacted");

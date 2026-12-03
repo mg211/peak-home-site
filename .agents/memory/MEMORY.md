@@ -1,0 +1,1 @@
+- [Dependency update verification](dependency-updates.md) — verify resolved catalog versions after selective recursive pnpm updates.
