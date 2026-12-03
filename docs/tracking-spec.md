@@ -195,3 +195,118 @@ Every phone CTA has `class="phone-cta"`, `data-event="phone_click"` and a unique
 
 ---
 
+## 7. Server endpoints and data model
+
+### 7.1 Tracking endpoints (`artifacts/api-server/src/routes/tracking.ts`)
+
+| Method and path | Auth | Writes | Notes |
+|---|---|---|---|
+| `POST /api/tracking/session` | Public | `tracking_sessions` | Canonical session endpoint. Generates IDs if missing; stores the IP from `x-forwarded-for`. Idempotent on `session_id`. |
+| `POST /api/track-session` | Public | `tracking_sessions` | Legacy endpoint; coerces legacy IDs to UUID v5. |
+| `POST /api/track-lead` | Public | `leads` + in-memory log | Validates with `insertLeadSchema`; 400 on failure, 500 on DB error. Calls `forwardLeadEvent()` and `sendLeadToNotion()` without awaiting them. Merges `firstName` + `lastName` into `name`. |
+| `POST /api/track-phone` | Public | `leads` + in-memory log | Always returns 200, even when the DB insert fails. |
+| `POST /api/track-event` | Public | In-memory log only | Lost on restart. |
+| `GET /api/attribution-data` | `requireAdmin` | — | Debug view of the in-memory log; `?type=`, `?summary=true`. |
+| `POST /api/twilio/voice` | Twilio signature | — | Returns TwiML that dials `TWILIO_FORWARD_TO`. |
+| `POST /api/twilio/status` | Twilio signature | `leads` | Records completed inbound calls; UTMs come from the webhook URL's query string; `utm_medium` defaults to `"phone"`. |
+
+### 7.2 Dashboard endpoints
+
+| Path | Auth | Notes |
+|---|---|---|
+| `GET /api/admin/{overview,feed,campaigns,landing-pages,sessions,sources}`, `GET /api/admin/leads` | Replit Auth (`/admin`) | Real data |
+| `GET /api/demo/admin/*` | None | Hard-filtered to `is_test = true`; rate-limited to 120 requests/min per IP; sends `X-Robots-Tag: noindex, nofollow` |
+| `POST /api/admin/seed-test-leads` | Admin | Inserts 10 test leads |
+
+### 7.3 Tables (`lib/db/src/schema`)
+
+**`tracking_sessions`** — `id` (uuid PK), `session_id` (uuid, unique), `visitor_id`, `landing_page`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `gclid`, `fbclid`, `normalized_source`, `user_agent`, `device_type`, `browser`, `ip_address`, `created_at`. Indexes on `session_id`, `visitor_id`, `utm_source` and `created_at`.
+
+**`leads`** — `id` (serial PK), `name`, `phone` (E.164 where possible), `email`, `service`, `message`, `page_url`, `utm_source`, `utm_medium`, `utm_campaign`, `gclid`, `fbclid`, `ttclid`\*, `epik`\*, `channel`\*, `event_id`\*, `lead_type` (`form_submit` · `phone_click` · `emergency_click` · `phone_call`), `landing_page`, `device_type`, `normalized_source`, `raw_payload` (jsonb), `visitor_id`, `session_id`, `is_test`, `created_at`.
+\* Columns exist but no code path writes them (G-09).
+
+### 7.4 Source normalization (`artifacts/api-server/src/lib/normalize-source.ts`)
+
+The function checks these rules in order and returns the first match:
+
+| # | Condition | Bucket |
+|---|---|---|
+| 1 | `gclid` present, or source contains "google" and medium = `cpc` | `google_cpc` |
+| 2 | `fbclid` present, or source starts with "facebook" / is "fb" / "meta", and medium is `cpc` or `paid` | `facebook_paid` |
+| 3 | Source starts with "tiktok" and medium is `cpc` or `paid` | `tiktok_paid` |
+| 4 | medium = `organic` | `organic` |
+| 5 | medium = `email` | `email` |
+| 6 | medium = `referral` | `referral` |
+| 7 | Source empty, `direct` or `(direct)` | `direct` |
+| 8 | Anything else | `other` |
+
+The rules ignore `referrer`, and they don't recognize the medium `paid_social` (G-05).
+
+### 7.5 Platform forwarding (`artifacts/api-server/src/services/event-forwarder.ts`)
+
+`forwardLeadEvent(lead, eventType)` runs every forwarder with `Promise.allSettled`, so one platform failing never blocks the others.
+
+| Platform | Activates when | Sends |
+|---|---|---|
+| GA4 Measurement Protocol | `GA4_MEASUREMENT_ID` (and `GA4_API_SECRET`) set; otherwise logs a "DEMO MODE" message | `generate_lead` (value 150) or `phone_call` |
+| Meta Conversions API | `META_CAPI_TOKEN` + `META_PIXEL_ID` | `Lead` with SHA-256 `em` / `ph`, `event_id = lead_<id>` |
+| TikTok Events API | `TIKTOK_ACCESS_TOKEN` + `TIKTOK_PIXEL_ID` | `SubmitForm` or `Contact` |
+| CallRail | `CALLRAIL_ACCOUNT_ID` + `CALLRAIL_API_KEY` | Creates a contact for phone events only |
+| ServiceTitan | `SERVICETITAN_CLIENT_ID` + `_CLIENT_SECRET` + `_TENANT_ID` | Creates a CRM lead with `leadSource = normalized_source` |
+| Team notification | `notifications.ts` | — |
+| Notion | `sendLeadToNotion()`; called from `/track-lead` and `/track-phone` only | Lead page |
+
+---
+
+## 8. Test data and simulation
+
+| Mechanism | What it creates | How to run |
+|---|---|---|
+| `seedDemoTrail()` (`scripts/seed-demo-trail.ts`) | One synthetic visitor (Sarah Mitchell, `visitor_id d3a51bea-1111-4ddd-9999-7770ab0c0001`) with 4 sessions: Google CPC → Facebook → email → direct, plus a phone click and a form lead. All rows `is_test = true`. | Runs automatically when the API boots; idempotent, guarded by a Postgres advisory lock |
+| Demo trail link | Pins the dashboard to that visitor | `/demo/admin?trail=demo-abc123` |
+| `seed-test-leads.ts` | 5 form leads + 5 phone clicks over HTTP against the live endpoints, all `is_test: true` | `SEED_BASE_URL=… pnpm --filter @workspace/api-server tsx src/scripts/seed-test-leads.ts`, or the dashboard's seed button |
+| `seed:traffic` | Described in `replit.md` (24 sessions, 10 leads, post-seed checks) | Script not found in `src/scripts/` — verify (G-13) |
+
+**Caveat for reviewers:** the demo trail writes `normalized_source` values directly instead of calling `normalizeSource()`. It also models four separate sessions per visitor, which the live capture logic cannot produce today (G-01). The demo dashboard therefore shows the **target** behavior, not the current one.
+
+---
+
+## 9. Known gaps
+
+**Severity scale:** **High** = conversion counts or attribution are wrong. **Medium** = data gets lost or will break when a platform goes live. **Low** = cleanup and documentation drift.
+
+| ID | Severity | Area | Current behavior | Impact | Proposed fix |
+|---|---|---|---|---|---|
+| G-01 | High | Attribution | `captureAttribution()` returns the first-ever localStorage blob forever, including its `session_id`. Later UTMs and click IDs are ignored. | Every later visit and lead credits the first touch; `tracking_sessions` holds roughly one row per browser; multi-touch journeys can't be built from live data. | Define a session (for example 30 min of inactivity, or new campaign parameters in the URL). Store `first_touch` and `last_touch` separately. Mint a new `session_id` for each session. |
+| G-02 | High | Conversions | `/thank-you` pushes `generate_lead` on every mount. | Refresh, back button or a direct visit each add a conversion. | On a confirmed submit, set a one-time token in sessionStorage. `/thank-you` fires only if the token exists, then deletes it. |
+| G-03 | High | Conversions | The contact form calls `postLeadToServer()` without awaiting it, then navigates to `/thank-you`. | A failed save still counts as a conversion, and the lead is lost. | Await the response; navigate only on 2xx; on failure show an error with the phone number. |
+| G-04 | Medium | Forms | The `/hvac` quick form has no validation or confirmation message, and fires `generate_lead` before the server responds. | Empty submissions count as leads, and the user gets no feedback. | Validate with the same Zod schema as the contact form; fire `generate_lead` after a 2xx; show a success state. |
+| G-05 | High | Normalization | Medium `paid_social` (used in `channels.ts` and the seed data) → `other`. `bing/cpc` → `other`. `referrer` is ignored, so organic search without UTMs → `direct`. The `@test` cases sit in a comment and never run. | Channel reports misattribute paid social, Microsoft Ads and organic search. | Add medium aliases (`paid_social`, `paidsocial`, `ppc`); add `bing_cpc`; fall back to the referrer domain; move the cases into a real test file. |
+| G-06 | Medium | Conversions | Phone clicks are inserted as `leads` rows and counted in dashboard lead totals. | Lead counts are inflated with clicks that may never become calls (for example on desktop). | Split intent events (`phone_click`) from contacts (`form_submit`, `phone_call`). Report calls from Twilio, with a duration threshold. |
+| G-07 | Medium | GA4 MP | `client_id = server-side.<session_id>` doesn't match the `_ga` cookie; no `event_id` shared with the browser event. | Once enabled, server events create phantom users and double-count `generate_lead`. | Send the `_ga` client ID with the lead payload; use one `event_id` for both the browser and server copies; choose a single source for each conversion. |
+| G-08 | Medium | Meta CAPI | `event_id = lead_<id>` is never shared with a browser Pixel (the Pixel is commented out). `user_data` has no `fbc` / `fbp`, client IP, user agent or `event_source_url`. Phone clicks are sent as `Lead`. | Poor match quality; duplicates once the Pixel is on; a "Lead" event that means two different things. | Generate `event_id` in the browser and send it to both; capture `_fbc` / `_fbp`; add the missing fields; map phone clicks to `Contact`. |
+| G-09 | Low | Schema | `ttclid`, `epik`, `channel` and `event_id` are never written. `utm_content` and `utm_term` aren't stored server-side. `channels.ts` describes `/lp/:channel` routes that aren't registered. | Dead columns; lost creative and keyword detail. | Capture the extra click IDs in `attribution.ts`; add `utm_content` / `utm_term` columns; build or delete the `/lp` routes. |
+| G-10 | Low | Value | Lead value hardcoded as `150` in three files. | Value-based bidding can't separate an AC replacement from an outlet repair. | One config map from service type to value, shared by client and server. |
+| G-11 | Medium | GTM | The GTM container isn't version-controlled. Code comments describe two alternative `generate_lead` triggers (Page View on `/thank-you`, and the custom event). | Reviewers can't check the tag setup; enabling both triggers double-counts. | Export the container JSON to `docs/gtm/`; document the one chosen trigger per conversion. |
+| G-12 | Low | Events | The emergency-banner phone link fires `emergency_click` but not `phone_click`. | Undercounts phone intent from the highest-visibility CTA. | Add `trackPhoneClick("emergency_banner")`. |
+| G-13 | Low | Docs | `gtm.ts` says the container ID is a placeholder (it's `GTM-W7FQJSCX`). `replit.md` describes a `seed:traffic` script that isn't in `src/scripts/`. Seed landing pages (`/services/ac-repair`) don't match site routes (`/hvac`). | Misleads readers and skews landing-page reports. | Update the comments; align seed paths with real routes. |
+| G-14 | Low | Calls | Twilio calls are attributed only through UTMs on the per-number webhook URL; no link to a visitor or session. | Calls can be credited to a campaign, not to a person's journey. | Dynamic number insertion (a number pool keyed by session) if call-level journeys become a goal. |
+| G-15 | Medium | Storage | `/api/track-event` keeps `emergency_click`, `financing_click` and `form_submit` in memory only. | Funnel events vanish on restart; form drop-off can't be measured. | Add an `events` table (`event_name`, `session_id`, `visitor_id`, `source`, `page`, `payload`, `created_at`). |
+
+---
+
+## 10. Change log
+
+| Date | Version | Change |
+|---|---|---|
+| 2026-12-02 | 0.1 | First version. Documents the current system from the code and lists gaps G-01 to G-15. No code changes. |
+
+*Each fix adds a row here — date, gap ID, what changed — and updates the matching sections above.*
+
+---
+
+## 11. How to review and give feedback
+
+- **Spotted an error or a better approach?** Open a GitHub issue titled `[spec] <section or gap ID>: <summary>`, or comment on the line in a pull request.
+- **Most useful feedback:** (1) places where this spec disagrees with the code; (2) gaps that are missing or rated wrong; (3) better fixes, especially for G-01, G-07 and G-08.
+- **Want to run it?** Open `/demo/admin?trail=demo-abc123` on a running copy, or run the seed scripts in §8 against a local API. Test data is always `is_test = true`.
