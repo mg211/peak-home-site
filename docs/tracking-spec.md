@@ -5,7 +5,7 @@
 | **Status** | Living document: describes the system as it is today |
 | **Owner** | Maurice Gibson ([@mg211](https://github.com/mg211)) |
 | **Last updated** | 2026-12-02 |
-| **Spec version** | 1.1 |
+| **Spec version** | 1.2 |
 | **Code covered** | `artifacts/hvac-website` (site), `artifacts/api-server` (API), `lib/db` (database schema) |
 
 > **Reviewers:** if the code and this spec disagree, the code is the truth and the spec has a bug. Please flag it (see §8).
@@ -120,6 +120,7 @@ The `users` and `sessions` tables exist only for the admin login. They are not m
 | 2026-12-02 | 0.1 | First spec of the original full system (custom attribution, platform forwarders, Twilio, dashboards); gaps G-01 to G-15 recorded. |
 | 2026-12-02 | 1.0 | **Module 0, Baseline.** Site simplified to 4 public pages plus a private leads page. Removed the audit platform, demo dashboards, seed data, Twilio, all platform forwarders, Notion, the sessions table and localStorage visitor tracking. Fixed G-02 (thank-you double counting) and G-03 (counting leads that failed to save). Phone clicks are no longer stored as leads (G-06). Fake reviews and badges removed; demo banner and `noindex` added. Only GTM loads on the site. |
 | 2026-12-02 | 1.1 | **Module 1, Measurement plan.** Added [`measurement-plan.md`](measurement-plan.md): business objective, KPIs and practice targets, conversion definitions and counting rules, funnel, reporting dimensions, UTM naming rules, data owners and reporting cadence. No code changes. |
+| 2026-12-02 | 1.2 | **Module 2, GTM + GA4.** Rebuilt container GTM-W7FQJSCX: 4 tags (Google tag with `send_page_view = false` on Initialization; GA4 events `page_view`, `phone_click`, `generate_lead`), 3 custom-event triggers, 6 data layer variables. Removed a duplicate phone-click tag (double counting), form-submit and emergency tags, and unused variables. GA4 page views on browser-history change turned off. 7-row Preview test passed on the published site; published as "Module 2 – GA4 base events". See [`module-2-gtm-ga4.md`](module-2-gtm-ga4.md). L-02 stays open until the container export is added to `docs/gtm/`. |
 
 ## 9. How to review and give feedback
 

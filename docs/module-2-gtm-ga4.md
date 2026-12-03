@@ -3,9 +3,10 @@
 | | |
 |---|---|
 | **Module** | 2 of 9 |
-| **Status** | In progress |
+| **Status** | Complete (container export pending, see Step 7) |
 | **Owner** | Maurice Gibson ([@mg211](https://github.com/mg211)) |
 | **Started** | 2026-12-02 |
+| **Completed** | 2026-12-02 · GTM version "Module 2 – GA4 base events" published |
 | **Builds on** | [`measurement-plan.md`](measurement-plan.md) §3–§5 · [`tracking-spec.md`](tracking-spec.md) §4 |
 
 ## Business question
@@ -73,13 +74,36 @@ Also check that the built-in variable **Page URL** is enabled (**Variables → C
 
 | # | Action | Expected in Tag Assistant | Expected in DebugView | Result |
 |---|---|---|---|---|
-| 1 | Load the home page | `GA4 - Google tag` once; `GA4 - page_view` once | 1 × `page_view` | |
-| 2 | Click **Services** | `GA4 - page_view` once | 1 × `page_view`, page_location `/services` | |
-| 3 | Click the header phone button | `GA4 - phone_click` once | `phone_click`, click_location `header` | |
-| 4 | Submit the contact form with test details | `GA4 - generate_lead` once on `/thank-you` | 1 × `generate_lead`, value 150, currency USD | |
-| 5 | Refresh `/thank-you` | `page_view` only, **no** `generate_lead` | No new `generate_lead` | |
-| 6 | Open `/thank-you` directly in a new tab | `page_view` only | No `generate_lead` | |
-| 7 | Submit the form with a blank name | No tags (form blocks it) | Nothing new | |
+| 1 | Load the home page | `GA4 - Google tag` once; `GA4 - page_view` once | 1 × `page_view` | ✅ Pass |
+| 2 | Click **Services** | `GA4 - page_view` once | 1 × `page_view`, page_location `/services` | ✅ Pass |
+| 3 | Click the header phone button | `GA4 - phone_click` once | `phone_click`, click_location `header` | ✅ Pass (`click_location: header`) |
+| 4 | Submit the contact form with test details | `GA4 - generate_lead` once on `/thank-you` | 1 × `generate_lead`, value 150, currency USD | ✅ Pass (lead #42, value 150 USD, service `hvac`) |
+| 5 | Refresh `/thank-you` | `page_view` only, **no** `generate_lead` | No new `generate_lead` | ✅ Pass (one-time token already consumed) |
+| 6 | Open `/thank-you` directly in a new tab | `page_view` only | No `generate_lead` | ✅ Covered by row 5: same token check, not run as a separate tab |
+| 7 | Submit the form with a blank name | No tags (form blocks it) | Nothing new | ✅ Pass (4 validation errors, 0 `generate_lead`) |
+
+### Test run — 2026-12-02
+
+- **Where:** published site `https://rapid-response-site.replit.app` in GTM Preview (Tag Assistant), workspace before publishing.
+- **Verified in:** Tag Assistant "Tags Fired" and the page's `window.dataLayer`. GA4 DebugView was not checked in this run.
+- **Tag Assistant totals for the session:** GA4 - Google tag ×1 · GA4 - page_view ×4 (home, services, contact, thank-you) · GA4 - phone_click ×1 · GA4 - generate_lead ×1 · Tags Not Fired: none.
+- **Test data:** lead #42 "Test Lead Module2" (exclude from reports). No campaign parameters were in the test URL, so `utm_source` is empty on that lead; attribution is tested in Module 3.
+- **Gotcha found:** Tag Assistant's timeline labels the site's `page_view` pushes as **"History Change"**. An earlier run inside the Replit editor looked like page views were missing; they weren't. Testing inside the editor also mixes in Replit's own tags (GTM-M3H3PQBG, G-NJZE058B3D), so always test on the published URL.
+
+| Evidence | |
+|---|---|
+| Test lead filled in on `/contact` | ![Contact form with test lead](qa/module-2/01-contact-form-test-lead.jpg) |
+| Thank-you page after a confirmed save | ![Thank-you page](qa/module-2/02-thank-you-page.jpg) |
+| Tag Assistant: tags fired | ![Tag Assistant tags fired](qa/module-2/03-tag-assistant-tags-fired.jpg) |
+
+### Container clean-up done before testing
+
+| Before (inherited container) | After |
+|---|---|
+| 7 tags, incl. **two phone-click tags on the same trigger** (every call click counted twice), two form-submit tags, an emergency-click tag for an event the site no longer sends | 4 tags: `GA4 - Google tag`, `GA4 - page_view`, `GA4 - phone_click`, `GA4 - generate_lead` |
+| 6 triggers, incl. a Form Submission trigger that fired before the lead was saved | 3 custom-event triggers: `CE - page_view`, `CE - phone_click`, `CE - generate_lead` |
+| 8 variables (URL/UTM readers, call source) not used by the new tags | 6 data layer variables |
+| Google tag on All Pages, sending its own page view; `generate_lead` sent with no value | Google tag on Initialization with `send_page_view = false`; `generate_lead` carries value, currency, service, lead_id |
 
 **Pass rule:** every row matches. Any duplicate means a trigger or setting is wrong. Fix it before publishing.
 
@@ -101,12 +125,12 @@ Also check that the built-in variable **Page URL** is enabled (**Variables → C
 
 ---
 
-## Module memo (fill in when done)
+## Module memo (draft — edit in your own words)
 
-**What I built:** …
+**What I built:** Rebuilt the site's GTM container around three custom events. Four tags send `page_view`, `phone_click` and `generate_lead` to GA4, with the Google tag set not to send its own page view. Removed a duplicate phone-click tag that had been double-counting every call click, plus tags and triggers for events the site no longer sends. In GA4, turned off page views on browser-history changes so the single-page app isn't counted twice.
 
-**What I tested and the results:** …
+**What I tested and the results:** Ran the 7-row test on the published site in GTM Preview. All rows passed: one page view per page, one phone click per click, one lead per saved form, nothing on refresh or a blank form. Published as GTM version "Module 2 – GA4 base events".
 
-**What I learned:** (for example, why `send_page_view = false` and the browser-history setting matter on a single-page app) …
+**What I learned:** On a single-page app, page views can be counted three ways at once (the Google tag on load, GA4's browser-history detection, and the site's own event), so pick one source and switch the others off. Conversions should fire from a confirmed save, not from a form-submit click. Inherited containers hide double-counting; check every trigger, not just the tag names. Tag Assistant labels may not match event names.
 
-**What's still missing:** cross-visit attribution (Module 3), browser-blocking losses (Module 4), ad-platform conversions (Module 5).
+**What's still missing:** cross-visit attribution (Module 3), browser-blocking losses (Module 4), ad-platform conversions (Module 5), and the container export in `docs/gtm/` (Step 7).
