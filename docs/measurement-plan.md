@@ -34,6 +34,32 @@ The business doesn't make money from clicks, sessions or form fills. It makes mo
 **North-star metric:** cost per booked job, by source.
 CPL is the early warning. Cost per booked job is the verdict.
 
+### Worked example: a fictional month
+
+*All numbers are made up, to show how the KPIs are calculated and read.*
+
+**Inputs for November:** $2,400 ad spend · $500 management fee · 1,000 sessions · 40 leads · 14 booked jobs · $1,200 average job value
+
+| KPI | Calculation | Result | vs. target |
+|---|---|---|---|
+| Leads | — | 40 | ✅ Met (40) |
+| Cost per lead | $2,400 ÷ 40 | $60 | ✅ Met (≤ $60) |
+| Lead conversion rate | 40 ÷ 1,000 | 4.0% | ✅ Met (≥ 4%) |
+| Booked-job rate | 14 ÷ 40 | 35% | ✅ Met (≥ 35%) |
+| Cost per booked job | $2,400 ÷ 14 | $171 | ✅ Met (≤ $175) |
+| ROAS | (14 × $1,200) ÷ $2,400 = $16,800 ÷ $2,400 | 7.0× | ❌ Below (≥ 8×) |
+| Marketing cost share | ($2,400 + $500) ÷ $16,800 | 17.3% | ❌ Above (≤ 12%) |
+
+**The same month, split by source:**
+
+| Source | Spend | Leads | CPL | Booked jobs | Cost per booked job | Revenue | ROAS |
+|---|---|---|---|---|---|---|---|
+| Google Ads | $1,500 | 25 | $60 | 10 | **$150** | $12,000 | 8.0× |
+| Meta | $900 | 15 | $60 | 4 | **$225** | $4,800 | 5.3× |
+| **Total** | $2,400 | 40 | $60 | 14 | $171 | $16,800 | 7.0× |
+
+**How to read it:** both sources cost the same per lead, so a CPL-only report says they're equal. Cost per booked job shows Google Ads leads turn into jobs far more often. The next move is to shift budget from Meta to Google Ads, or fix Meta's lead quality (a different offer or audience). Lead volume is on target; the misses are in efficiency, so more leads at the same quality won't fix ROAS.
+
 ---
 
 ## 3. Conversion definitions
