@@ -1,6 +1,6 @@
-# Peak Home Services — Marketing Tracking Lab
+# Peak Home Services Lab
 
-A working lead-generation site for a **fictional** HVAC and electrical company, used to practice marketing data engineering step by step: event tracking, attribution, conversion counting, server-side tagging, ad-platform conversions and reporting.
+A working lead-generation site for a **fictional** HVAC and electrical company, used to practice marketing engineering by following one lead through the whole system: click → browser tracking → server tracking → warehouse → models → experiment.
 
 > Peak Home Services is not a real business. All traffic is simulated and no ad spend is involved.
 
@@ -34,22 +34,41 @@ Full details: [tracking spec §4–§5](docs/tracking-spec.md).
 
 ## Progress
 
-| # | Module | Status | Business question | Write-up |
+### Groundwork (done)
+
+| Module | Business question | Write-up |
+|---|---|---|
+| Baseline | What do we have? | [spec v1.0](docs/tracking-spec.md) |
+| Measurement plan | What counts as success? | [measurement-plan.md](docs/measurement-plan.md) |
+| GTM + GA4 | Are we recording what visitors do, once each? | [module-2-gtm-ga4.md](docs/module-2-gtm-ga4.md) |
+
+### Baseline track: "Follow one lead"
+
+Two ~45-minute sessions a week. Each stage ends with a note in `docs/stages/`: what broke, what clicked, enjoyment 1–5.
+
+| # | Stage | Status | Business question | Write-up |
 |---|---|---|---|---|
-| 0 | Baseline | ✅ Done | What do we have? | [spec v1.0](docs/tracking-spec.md) |
-| 1 | Measurement plan | ✅ Done | What counts as success? | [measurement-plan.md](docs/measurement-plan.md) |
-| 2 | GTM + GA4 | ✅ Done | Are we recording what visitors do, once each? | [module-2-gtm-ga4.md](docs/module-2-gtm-ga4.md) |
-| 3 | Attribution | Planned | Which source gets credit? | [#1](https://github.com/mg211/peak-home-tracking/issues/1) |
-| 4 | Server-side GTM | Planned | Can we trust the data when browsers block tracking? | [#3](https://github.com/mg211/peak-home-tracking/issues/3) |
-| 5 | Ad-platform conversions | Planned | Are Google Ads and Meta learning from real leads? | [#4](https://github.com/mg211/peak-home-tracking/issues/4) |
-| 6 | Consent | Planned | What are we allowed to collect? | [#5](https://github.com/mg211/peak-home-tracking/issues/5) |
-| 7 | Offline conversions | Planned | Are we optimizing for jobs or form fills? | [#6](https://github.com/mg211/peak-home-tracking/issues/6) |
-| 8 | Reporting | Planned | What's the cost per booked job, by source? | [#8](https://github.com/mg211/peak-home-tracking/issues/8) |
-| 9 | Case study | Planned | What changed, and what was it worth? | — |
+| 1 | Click: UTMs + GA4 channel grouping | 🔄 In progress | Does each visit land in the right channel? | `docs/stages/01-click.md` |
+| 2 | Browser: dataLayer + GTM → GA4 | Mostly done (groundwork) | Does the form conversion fire once, at the right time? | `docs/stages/02-browser.md` |
+| 3 | Server: server-side GTM, dedupe/event IDs | Planned | Can we trust the data when browsers block tracking? | [#3](https://github.com/mg211/peak-home-lab/issues/3) |
+| 4 | Warehouse: events into tables, staging cleanup | Planned | Is the raw data clean enough to model? | `docs/stages/04-warehouse.md` |
+| 5 | Models: first- vs last-touch, budget pacing | Planned | Which source gets credit? | [#1](https://github.com/mg211/peak-home-lab/issues/1) |
+| 6 | Test: A/B a form, sample size, readout | Planned | Does the change actually win? | `docs/stages/06-test.md` |
+
+### Deep-dive candidates (after the baseline)
+
+Picked after stage 6, based on the stage notes.
+
+| Module | Business question | Issue |
+|---|---|---|
+| Ad-platform conversions | Are Google Ads and Meta learning from real leads? | [#4](https://github.com/mg211/peak-home-lab/issues/4) |
+| Consent | What are we allowed to collect? | [#5](https://github.com/mg211/peak-home-lab/issues/5) |
+| Offline conversions | Are we optimizing for jobs or form fills? | [#6](https://github.com/mg211/peak-home-lab/issues/6) |
+| Reporting | What's the cost per booked job, by source? | [#8](https://github.com/mg211/peak-home-lab/issues/8) |
 
 The current GTM container is version-controlled in [`docs/gtm/web-container-v1.json`](docs/gtm/web-container-v1.json).
 
-Known limitations are tracked as [issues labeled `tracking-gap`](https://github.com/mg211/peak-home-tracking/issues?q=label%3Atracking-gap).
+Known limitations are tracked as [issues labeled `tracking-gap`](https://github.com/mg211/peak-home-lab/issues?q=label%3Atracking-gap).
 
 ## Highlights so far
 
@@ -65,10 +84,13 @@ Known limitations are tracked as [issues labeled `tracking-gap`](https://github.
 | `artifacts/api-server/` | Express API (`POST /api/leads`, admin leads list) |
 | `lib/db/` | Database schema (Drizzle) |
 | `docs/` | Spec, measurement plan, module guides, test evidence |
+| `docs/stages/` | One write-up per baseline stage |
+| `docs/conventions/` | Naming rules (UTMs, events) |
+| `sql/`, `data/` | Warehouse and model work (stages 4–6) |
 
 ## Feedback welcome
 
-Spot something wrong, or know a better approach? Open an issue titled `[spec] <section or issue #>: <summary>`, or comment on an existing [`tracking-gap`](https://github.com/mg211/peak-home-tracking/issues?q=label%3Atracking-gap) issue. Most useful: places where the docs and the code disagree, and better fixes for the planned modules.
+Spot something wrong, or know a better approach? Open an issue titled `[spec] <section or issue #>: <summary>`, or comment on an existing [`tracking-gap`](https://github.com/mg211/peak-home-lab/issues?q=label%3Atracking-gap) issue. Most useful: places where the docs and the code disagree, and better fixes for the planned modules.
 
 ---
 
