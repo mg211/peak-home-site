@@ -90,9 +90,13 @@ export default function Contact() {
           <label>Service
             <select value={fields.service} onChange={set("service")} data-testid="select-service">
               <option value="">Choose one</option>
-              <option value="hvac">HVAC</option>
-              <option value="electrical">Electrical</option>
-              <option value="both">Both</option>
+              <option value="ac-install">AC installation or replacement</option>
+              <option value="electrical-panel-upgrade">Electrical panel upgrade</option>
+              <option value="water-heater-replacement">Water heater replacement</option>
+              <option value="maintenance-plan">Maintenance plan</option>
+              <option value="hvac-repair">Heating or AC repair</option>
+              <option value="electrical-repair">Electrical repair</option>
+              <option value="other">Not sure / something else</option>
             </select>
             {errors.service && <span className="field-error">{errors.service}</span>}
           </label>
